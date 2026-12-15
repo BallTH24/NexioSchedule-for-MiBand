@@ -157,6 +157,13 @@
             <text class="person-role">{{ui.roleDev3}}</text>
           </div>
         </div>
+        <div class="person p4">
+          <image class="avatar" src="/common/about_icon_round.png"></image>
+          <div class="person-text">
+            <text class="person-name">BallTH24</text>
+            <text class="person-role">{{ui.roleDev4}}</text>
+          </div>
+        </div>
       </div>
     </div>
     </scroll>
@@ -1477,7 +1484,7 @@ export default {
   /* ---------------- 人员卡（38:456，328x260） ----------------
      3 行 64px @ y=14/98/182（行距 20）；行内：64 头像 + 10 间隙 + 文字 */
   .people-card {
-    height: 260px;
+    height: 344px;
     padding: 0px;
     position: relative;
   }
@@ -1494,6 +1501,7 @@ export default {
   .p1 { top: 14px; }
   .p2 { top: 98px; }
   .p3 { top: 182px; }
+  .p4 { top: 266px; }
 
   /* 图已预裁圆形透明边，勿再用 border-radius 二次硬裁 */
   .avatar {

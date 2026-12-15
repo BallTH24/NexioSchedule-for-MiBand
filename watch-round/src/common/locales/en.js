@@ -69,6 +69,7 @@ export default {
   roleDev1: 'QuickApp Developer',
   roleDev2: 'QuickApp UI Design',
   roleDev3: 'Original App Author',
+  roleDev4: 'TH & Global Developer',
   xferExporting: 'Exporting schedule...',
   xerrTitle: 'Sync Error',
   xerrHeadTimeout: 'Sync timeout',

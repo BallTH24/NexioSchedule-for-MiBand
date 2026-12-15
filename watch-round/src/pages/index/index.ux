@@ -139,6 +139,13 @@
                   <text class="person-role">{{ui.roleDev3}}</text>
                 </div>
               </div>
+              <div class="person p4">
+                <image class="avatar" src="/common/about_icon_round.png"></image>
+                <div class="person-text">
+                  <text class="person-name">BallTH24</text>
+                  <text class="person-role">{{ui.roleDev4}}</text>
+                </div>
+              </div>
             </div>
           </div>
         </scroll>
@@ -1521,7 +1528,7 @@ export default {
   }
 
   .people-card {
-    height: 300px;
+    height: 394px;
     flex-shrink: 0;
     padding-top: 0px;
     padding-right: 0px;
@@ -1543,6 +1550,7 @@ export default {
   .p1 { top: 14px; }
   .p2 { top: 108px; }
   .p3 { top: 202px; }
+  .p4 { top: 296px; }
 
   .avatar {
     width: 68px;
