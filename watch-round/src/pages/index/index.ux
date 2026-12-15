@@ -140,17 +140,6 @@
                 </div>
               </div>
             </div>
-
-            <div class="sec-wrap">
-              <text class="section-label">{{ui.secSupport}}</text>
-            </div>
-            <div class="card rw-card">
-              <div class="rw-block">
-                <image class="rw-qr" src="/common/reward_qr.png"></image>
-                <image class="rw-band" src="/common/rw_band.png"></image>
-                <text class="rw-band-text">{{ui.wechatLabel}}</text>
-              </div>
-            </div>
           </div>
         </scroll>
 
@@ -388,8 +377,6 @@ export default {
       roleDev1: i18n.t('roleDev1'),
       roleDev2: i18n.t('roleDev2'),
       roleDev3: i18n.t('roleDev3'),
-      secSupport: i18n.t('secSupport'),
-      wechatLabel: i18n.t('wechatLabel'),
       xferExporting: i18n.t('xferExporting'),
       btnSnooze10: i18n.t('btnSnooze10')
     }

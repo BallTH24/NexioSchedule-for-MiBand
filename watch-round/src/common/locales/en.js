@@ -69,8 +69,6 @@ export default {
   roleDev1: 'QuickApp Developer',
   roleDev2: 'QuickApp UI Design',
   roleDev3: 'Original App Author',
-  secSupport: 'Support',
-  wechatLabel: 'WeChat',
   xferExporting: 'Exporting schedule...',
   xerrTitle: 'Sync Error',
   xerrHeadTimeout: 'Sync timeout',

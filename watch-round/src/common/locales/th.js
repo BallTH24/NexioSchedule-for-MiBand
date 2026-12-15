@@ -69,8 +69,6 @@ export default {
   roleDev1: 'ผู้พัฒนาแอปบนนาฬิกา',
   roleDev2: 'ออกแบบ UI บนนาฬิกา',
   roleDev3: 'ผู้พัฒนาแอปต้นฉบับ',
-  secSupport: 'สนับสนุนผู้พัฒนา',
-  wechatLabel: 'WeChat',
   xferExporting: 'กำลังส่งออกตารางเรียน...',
   xerrTitle: 'ซิงก์ข้อมูลผิดพลาด',
   xerrHeadTimeout: 'ซิงก์หมดเวลา',
