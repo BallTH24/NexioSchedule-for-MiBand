@@ -881,6 +881,31 @@ for (const p of PROJECTS) {
     check('action_ack handled cleanly without triggering xferError',
       ackRes.ok === true && v42.sync.getStatus().xferError === false,
       JSON.stringify(ackRes))
+
+    // Chunked transfer reassembly (replace_chunk for oversized >12 KB Thai schedules)
+    const fullStr = JSON.stringify(pWithShort)
+    const mid = Math.floor(fullStr.length / 2)
+    const c1 = v42.sync.handlePhoneMessage({
+      protocol: 'nexio.schedule',
+      version: 4.2,
+      action: 'replace_chunk',
+      transferId: 't-chunk-1',
+      index: 0,
+      total: 2,
+      data: fullStr.slice(0, mid)
+    })
+    const c2 = v42.sync.handlePhoneMessage({
+      protocol: 'nexio.schedule',
+      version: 4.2,
+      action: 'replace_chunk',
+      transferId: 't-chunk-1',
+      index: 1,
+      total: 2,
+      data: fullStr.slice(mid)
+    })
+    check('replace_chunk reassembles Thai v4.2 payload cleanly',
+      c1.ok === true && c1.pending === true && c2.ok === true && v42.sync.getStatus().xferError === false,
+      JSON.stringify([c1, c2]))
   }
 }
 

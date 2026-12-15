@@ -123,7 +123,8 @@ const ACTION = {
   EXPORT: 'export',
   CANCEL_CLASS_TODAY: 'cancel_class_today',
   SNOOZE_REMINDER: 'snooze_reminder',
-  ACTION_ACK: 'action_ack'
+  ACTION_ACK: 'action_ack',
+  REPLACE_CHUNK: 'replace_chunk'
 }
 
 /** 手机端包名（interconnect 对端；两端 package 必须一致） */
@@ -134,6 +135,7 @@ let connect = null
 let ready = false
 let lastError = null
 let cachedQuote = ''
+let chunkBuffer = { id: '', total: 0, parts: [], received: 0, updatedAt: 0 }
 /**
  * 最近一次「已应用」的整表（协议格式，scheduleName 驼峰）。
  * 只用于 action=export 回传：手环自己的渲染走 schedule.js 的状态，
@@ -1123,6 +1125,33 @@ function handleExportRequest() {
   return { ok: true, shape: 'export full courses=' + pc + ' holidays=' + ph }
 }
 
+/** Reassemble chunked replace_chunk envelopes sent when payload exceeds single-packet size limits. */
+function handleChunkMessage(msg) {
+  const transferId = typeof msg.transferId === 'string' ? msg.transferId : ''
+  const total = parseInt(msg.total, 10)
+  const index = parseInt(msg.index, 10)
+  if (!transferId || isNaN(total) || isNaN(index) || total < 1 || total > 64 || index < 0 || index >= total || typeof msg.data !== 'string') {
+    return { ok: false, error: 'invalid chunk envelope' }
+  }
+  const now = Date.now()
+  if (chunkBuffer.id !== transferId || chunkBuffer.total !== total || (now - chunkBuffer.updatedAt > 30000)) {
+    chunkBuffer = { id: transferId, total: total, parts: [], received: 0, updatedAt: now }
+  }
+  if (chunkBuffer.parts[index] == null) {
+    chunkBuffer.received += 1
+  }
+  chunkBuffer.parts[index] = msg.data
+  chunkBuffer.updatedAt = now
+  if (chunkBuffer.received < total) {
+    console.log('[sync] chunk ' + chunkBuffer.received + '/' + total + ' id=' + transferId)
+    return { ok: true, pending: true, received: chunkBuffer.received, total: total }
+  }
+  const assembled = chunkBuffer.parts.join('')
+  chunkBuffer = { id: '', total: 0, parts: [], received: 0, updatedAt: 0 }
+  console.log('[sync] chunk transfer complete id=' + transferId + ' bytes=' + assembled.length)
+  return handlePhoneMessage(assembled)
+}
+
 /**
  * 手机端消息统一入口（也可被调试工具直接调用）
  * @param {string|object} raw 手机推送
@@ -1136,6 +1165,9 @@ function handlePhoneMessage(raw) {
   }
   if (probe && probe.action === ACTION.ACTION_ACK) {
     return handleActionAck(probe)
+  }
+  if (probe && probe.action === ACTION.REPLACE_CHUNK) {
+    return handleChunkMessage(probe)
   }
   const result = normalizePayload(raw)
   if (!result.ok) {
