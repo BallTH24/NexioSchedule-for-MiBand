@@ -311,7 +311,7 @@ export default {
     day: {},
     viewDateTs: 0,
     /* 与 manifest.json 的 versionName 保持一致 */
-    versionName: '2.0.8-th',
+    versionName: '2.1.0-th',
     ui: {},
     /* 回传浮层：对端（AstroBox 插件）拉课表时覆盖全屏。
        xferCls 是进度条填充宽度类（xf0/xf5…/xf100，满宽 182px），

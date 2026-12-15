@@ -257,7 +257,7 @@ export default {
     aboutActive: false,
     day: {},
     viewDateTs: 0,
-    versionName: '2.0.8-th',
+    versionName: '2.1.0-th',
     ui: {},
     remindOn: false,
     swCardCls: 'card sw-card',
