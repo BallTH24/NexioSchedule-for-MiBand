@@ -1,6 +1,6 @@
 {
   "name": "band-schedule",
-  "version": "2.0.8-release",
+  "version": "2.0.8-th",
   "description": "Nexio Schedule Vela QuickApp",
   "scripts": {
     "build": "aiot build --enable-jsc --drop-console true",

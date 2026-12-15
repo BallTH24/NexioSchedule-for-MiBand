@@ -7,7 +7,7 @@ const LANG_KEY = 'nexio.i18n.lang'
 
 const MESSAGES = {
   en: {
-    appName: 'Nexio Schedule',
+    appName: 'Nexio TH',
     appStatusTitle: 'App Status',
     aboutBtn: 'About',
     todayBtn: 'Today',
@@ -95,7 +95,7 @@ const MESSAGES = {
     xerrAdviceRequest: 'Check BT & reopen Nexio'
   },
   th: {
-    appName: 'ตารางเรียน Nexio',
+    appName: 'Nexio TH',
     appStatusTitle: 'สถานะแอป',
     aboutBtn: 'เกี่ยวกับ',
     todayBtn: 'วันนี้',

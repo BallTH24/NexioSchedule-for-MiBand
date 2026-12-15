@@ -1,8 +1,8 @@
 {
-  "package": "com.haooz.chedule",
-  "name": "Nexio Schedule",
+  "package": "com.haooz.chedule.th",
+  "name": "Nexio TH",
   "icon": "/common/icon.png",
-  "versionName": "2.0.8-release",
+  "versionName": "2.0.8-th",
   "versionCode": 208,
   "minPlatformVersion": 1200,
   "simulationVersion": "default",

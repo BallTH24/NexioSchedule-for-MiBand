@@ -43,18 +43,18 @@ const REMIND_KEY = 'nexio_alert_remind_on'
 const SCHEDULE_URIS = [
   'internal://files/nexio_schedule.json',
   'internal://cache/nexio_schedule.json',
-  '/data/app/files/com.haooz.chedule/files/nexio_schedule.json',
-  '/data/app/com.haooz.chedule/files/nexio_schedule.json',
-  '/data/quickapp/files/com.haooz.chedule/files/nexio_schedule.json',
+  '/data/app/files/com.haooz.chedule.th/files/nexio_schedule.json',
+  '/data/app/com.haooz.chedule.th/files/nexio_schedule.json',
+  '/data/quickapp/files/com.haooz.chedule.th/files/nexio_schedule.json',
   '/data/nexio_schedule.json'
 ]
 
 const SUMMARY_URIS = [
   'internal://files/nexio_alert_summary.json',
   'internal://cache/nexio_alert_summary.json',
-  '/data/app/files/com.haooz.chedule/files/nexio_alert_summary.json',
-  '/data/app/com.haooz.chedule/files/nexio_alert_summary.json',
-  '/data/quickapp/files/com.haooz.chedule/files/nexio_alert_summary.json',
+  '/data/app/files/com.haooz.chedule.th/files/nexio_alert_summary.json',
+  '/data/app/com.haooz.chedule.th/files/nexio_alert_summary.json',
+  '/data/quickapp/files/com.haooz.chedule.th/files/nexio_alert_summary.json',
   '/data/nexio_alert_summary.json'
 ]
 
@@ -88,7 +88,7 @@ function shortUri(uri) {
   if (uri.indexOf('internal://files') === 0) return 'files'
   if (uri.indexOf('internal://cache') === 0) return 'cache'
   if (uri.indexOf('/data/app/files/') === 0) return 'app/files'
-  if (uri.indexOf('/data/app/com.haooz.chedule') === 0) return 'app/pkg'
+  if (uri.indexOf('/data/app/com.haooz.chedule.th') === 0) return 'app/pkg'
   if (uri.indexOf('/data/quickapp/files') === 0) return 'qa/files'
   if (uri.indexOf('/data/quickapp/app') === 0) return 'qa/app'
   if (uri.indexOf('/data/') === 0) return 'data'

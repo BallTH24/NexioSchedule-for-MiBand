@@ -127,7 +127,7 @@ const ACTION = {
 }
 
 /** 手机端包名（interconnect 对端；两端 package 必须一致） */
-const PEER_PACKAGE = 'com.haooz.chedule'
+const PEER_PACKAGE = 'com.haooz.chedule.th'
 
 const listeners = []
 let connect = null
