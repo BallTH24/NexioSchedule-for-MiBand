@@ -1,5 +1,5 @@
 export default {
-  appName: 'Nexio TH',
+  appName: 'ตารางเรียน Nexio',
   appStatusTitle: 'สถานะแอป',
   aboutBtn: 'เกี่ยวกับ',
   todayBtn: 'วันนี้',
