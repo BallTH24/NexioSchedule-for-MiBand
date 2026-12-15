@@ -1,13 +1,14 @@
 {
   "name": "band-schedule",
-  "version": "2.0.7-release",
-  "description": "小米手环课程表快应用",
+  "version": "2.0.8-release",
+  "description": "Nexio Schedule Vela QuickApp",
   "scripts": {
-    "build": "aiot build",
-    "release": "aiot release",
+    "build": "aiot build --enable-jsc --drop-console true",
+    "release": "aiot release --enable-jsc --drop-console true",
     "server": "aiot server --watch"
   },
   "devDependencies": {
+    "@aiot-toolkit/jsc": "^1.0.10",
     "adm-zip": "0.4.4",
     "aiot-toolkit": "^2.0.5",
     "hap-toolkit": "^2.1.1"

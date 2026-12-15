@@ -1,0 +1,1871 @@
+<template>
+  <div class="page">
+    <stack class="page-stack">
+      <div class="body-layer">
+        <scroll class="body" id="homeScroll" scroll-y="true" bounces="true" if="{{isHome}}">
+          <div class="screen screen-home" onswipe="onSwipe" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
+            <div class="hero-wrap" if="{{day.hasFocus}}">
+              <div class="hero">
+                <image class="hero-bg" src="{{day.heroBg}}"></image>
+                <image class="hero-icon" src="{{day.heroIcon}}"></image>
+                <div class="hero-body">
+                  <text class="hero-label">{{day.heroLabel}}</text>
+                  <div class="hero-info">
+                    <text class="hero-name">{{day.nextShortName}}</text>
+                    <text class="hero-cd {{day.heroCdClass}}">{{day.nextCountdown}}</text>
+                  </div>
+                  <text class="hero-meta">{{day.nextMeta}}</text>
+                  <div class="hero-prog-track" if="{{day.hasProgress}}">
+                    <div class="hero-prog-fill {{day.heroProgWidthCls}} {{day.heroProgColorCls}}"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="qa-row" if="{{day.showQuickActions}}">
+              <div class="qa-btn qa-btn-snooze" onclick="onTapSnooze">
+                <text class="qa-text">{{ui.btnSnooze10}}</text>
+              </div>
+              <div class="qa-btn {{qaSkipCls}}" onclick="onTapSkipToday">
+                <text class="qa-text">{{qaSkipText}}</text>
+              </div>
+            </div>
+
+            <block for="{{(groupIndex, group) in day.groups}}">
+              <div class="sec">
+                <div class="sec-line"></div>
+                <text class="sec-label">{{group.label}}</text>
+                <div class="sec-line"></div>
+              </div>
+              <div class="card-wrap" for="{{(courseIndex, course) in group.courses}}">
+                <div class="card">
+                  <text class="card-stat {{course.statusClass}}">{{course.status}}</text>
+                  <text class="card-name">{{course.shortName}}</text>
+                  <text class="card-time">{{course.timeText}}</text>
+                  <text class="card-meta">{{course.shortMeta}}</text>
+                </div>
+              </div>
+            </block>
+
+            <div class="empty" if="{{day.showEmpty}}">
+              <text class="empty-text">{{day.emptyTitle}}</text>
+              <text class="empty-text" if="{{day.showEmptySub}}">{{day.emptySub}}</text>
+            </div>
+
+            <div class="actions">
+              <div class="pill pill-about" onclick="onTabAbout">
+                <text class="pill-text">{{ui.aboutBtn}}</text>
+              </div>
+              <div class="pill pill-today" if="{{day.showToday}}" onclick="onBackToday">
+                <text class="pill-text">{{ui.todayBtn}}</text>
+              </div>
+            </div>
+
+            <div class="tail" if="{{day.showEmpty}}"></div>
+          </div>
+        </scroll>
+
+        <scroll class="body" scroll-y="true" bounces="true" if="{{isAbout}}" ontouchstart="onTouchStart" ontouchend="onAboutTouchEnd">
+          <div class="screen screen-about" onswipe="onAboutSwipe" ontouchstart="onTouchStart" ontouchend="onAboutTouchEnd">
+            <div class="ab-app">
+              <image class="ab-app-icon" src="/common/about_icon_round.png"></image>
+              <div class="ab-app-text">
+                <text class="ab-app-name">{{ui.appName}}</text>
+                <text class="ab-app-ver">v{{versionName}}</text>
+              </div>
+            </div>
+
+            <div class="card status-card">
+              <image class="st-bg" src="{{diagBg}}"></image>
+              <div class="st-row1">
+                <text class="st-title">{{diagStatus}}</text>
+              </div>
+              <image class="st-icon" src="{{diagIcon}}"></image>
+              <text class="st-time {{diagTimeCls}}">{{diagTime}}</text>
+              <text class="st-label">{{diagLabel}}</text>
+            </div>
+
+            <div class="sec-wrap">
+              <text class="section-label">{{ui.secLanguage}}</text>
+            </div>
+            <div class="card sw-card" onclick="onTapLang">
+              <text class="sw-label">{{ui.langLabel}}</text>
+              <div class="lang-pill">
+                <text class="lang-pill-text">{{ui.langValue}}</text>
+              </div>
+            </div>
+
+            <div class="sec-wrap">
+              <text class="section-label">{{ui.secNotify}}</text>
+            </div>
+            <div class="{{swCardCls}}" onclick="onTapRemind">
+              <text class="sw-label">{{ui.notifyLabel}}</text>
+              <div class="{{swTrackCls}}">
+                <div class="{{swKnobCls}}"></div>
+              </div>
+            </div>
+
+            <div class="sec-wrap">
+              <text class="section-label">{{ui.secHowTo}}</text>
+            </div>
+            <div class="card how-card">
+              <text class="how-l1">{{ui.howLine1}}</text>
+              <text class="how-l2">{{ui.howLine2}}</text>
+              <text class="how-l3">{{ui.howLine3}}</text>
+            </div>
+
+            <div class="sec-wrap">
+              <text class="section-label">{{ui.secDevs}}</text>
+            </div>
+            <div class="card people-card">
+              <div class="person p1">
+                <image class="avatar" src="/common/photo1.png"></image>
+                <div class="person-text">
+                  <text class="person-name">Alittlejelly</text>
+                  <text class="person-role">{{ui.roleDev1}}</text>
+                </div>
+              </div>
+              <div class="person p2">
+                <image class="avatar" src="/common/photo3.png"></image>
+                <div class="person-text">
+                  <text class="person-name">Aurysian</text>
+                  <text class="person-role">{{ui.roleDev2}}</text>
+                </div>
+              </div>
+              <div class="person p3">
+                <image class="avatar" src="/common/photo2.png"></image>
+                <div class="person-text">
+                  <text class="person-name">Sunlight</text>
+                  <text class="person-role">{{ui.roleDev3}}</text>
+                </div>
+              </div>
+            </div>
+
+            <div class="sec-wrap">
+              <text class="section-label">{{ui.secSupport}}</text>
+            </div>
+            <div class="card rw-card">
+              <div class="rw-block">
+                <image class="rw-qr" src="/common/reward_qr.png"></image>
+                <image class="rw-band" src="/common/rw_band.png"></image>
+                <text class="rw-band-text">{{ui.wechatLabel}}</text>
+              </div>
+            </div>
+          </div>
+        </scroll>
+
+        <div class="sys-back-edge" if="{{isHome}}"></div>
+      </div>
+    </stack>
+
+    <image class="headmask-img" src="/common/headmask.png" show="{{isHome}}"></image>
+    <div class="hd" show="{{isHome}}">
+      <text class="arc-ch arc-t0">{{day.t0}}</text>
+      <text class="arc-ch arc-t1">{{day.t1}}</text>
+      <text class="arc-ch arc-t2">{{day.t2}}</text>
+      <text class="arc-ch arc-t3">{{day.t3}}</text>
+      <text class="arc-ch arc-t4">{{day.t4}}</text>
+      <div class="hd-body">
+        <text class="hd-date-text">{{day.dateCn}}</text>
+        <text class="hd-sub" show="{{day.hasSummary}}">{{day.summary}}</text>
+      </div>
+    </div>
+
+    <image class="headmask-img headmask-about" src="/common/headmask_about.png" show="{{isAbout}}"></image>
+    <div class="ahd" show="{{isAbout}}">
+      <text class="arc-ch arc-t0">{{day.t0}}</text>
+      <text class="arc-ch arc-t1">{{day.t1}}</text>
+      <text class="arc-ch arc-t2">{{day.t2}}</text>
+      <text class="arc-ch arc-t3">{{day.t3}}</text>
+      <text class="arc-ch arc-t4">{{day.t4}}</text>
+      <text class="ahd-title">{{ui.appStatusTitle}}</text>
+      <div class="ab-back" onclick="onTabHome">
+        <image class="ab-caret" src="/common/caret_left.png"></image>
+      </div>
+    </div>
+
+    <image class="barmask-img {{barMaskCls}}" src="{{barMaskSrc}}"></image>
+
+    <div class="daybar" if="{{isHome}}">
+      <div class="daybar-btn" onclick="onPrevDay">
+        <image class="caret" src="/common/caret_left.png"></image>
+      </div>
+      <text class="daybar-text">{{day.barText}}</text>
+      <div class="daybar-btn" onclick="onNextDay">
+        <image class="caret" src="/common/caret_right.png"></image>
+      </div>
+    </div>
+
+    <div class="backbar" if="{{isAbout}}">
+      <div class="pill pill-about" onclick="onTabHome">
+        <text class="pill-text">{{ui.backBtn}}</text>
+      </div>
+    </div>
+
+    <progress if="{{isHome && day.ringBlue}}" class="ring-arc ring-blue" type="arc" percent="{{day.ringPercent}}"></progress>
+    <progress if="{{isHome && day.ringRed}}" class="ring-arc ring-red" type="arc" percent="{{day.ringPercent}}"></progress>
+    <progress if="{{isHome && day.ringGreen}}" class="ring-arc ring-green" type="arc" percent="{{day.ringPercent}}"></progress>
+
+    <div class="xfer" if="{{xferActive}}">
+      <div class="xfer-circle">
+        <image class="xfer-arrow" src="/common/xfer_arrow.png"></image>
+      </div>
+      <text class="xfer-text">{{ui.xferExporting}}</text>
+      <div class="xfer-track">
+        <div class="xfer-fill {{xferCls}}"></div>
+      </div>
+    </div>
+
+    <div class="xerr" if="{{xerrActive}}" onclick="onXerrTap" onswipe="onXerrSwipe">
+      <div class="xerr-circle">
+        <image class="xerr-cross" src="/common/error_cross.png"></image>
+      </div>
+      <text class="xerr-title">{{xerrTitle}}</text>
+      <div class="xerr-log">
+        <text class="xerr-line {{line.cls}}" for="{{(lineIndex, line) in xerrLines}}">{{line.text}}</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import sync from '../../common/sync'
+import schedule from '../../common/schedule'
+import util from '../../common/util'
+import i18n from '../../common/i18n'
+import device from '@system.device'
+
+const EDGE_W = 16
+const ICON_PLANE = '/common/hero_plane.png'
+const ICON_MEGAPHONE = '/common/hero_megaphone.png'
+const HERO_BG_BLUE = '/common/hero_bg_blue.png'
+const HERO_BG_RED = '/common/hero_bg_red.png'
+
+function hmToMin(hm) {
+  const parts = String(hm || '').split(':')
+  if (parts.length !== 2) return -1
+  const h = parseInt(parts[0], 10)
+  const m = parseInt(parts[1], 10)
+  if (isNaN(h) || isNaN(m)) return -1
+  return h * 60 + m
+}
+
+function minutesToStart(startTime, now) {
+  if (!startTime) return 99999
+  const parts = startTime.split(':')
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  start.setHours(parseInt(parts[0], 10) || 0, parseInt(parts[1], 10) || 0, 0, 0)
+  return Math.round((start.getTime() - now.getTime()) / 60000)
+}
+
+export default {
+  private: {
+    isHome: true,
+    isAbout: false,
+    barMaskCls: 'bm-home',
+    barMaskSrc: '/common/barmask_home.png',
+    bootPending: false,
+    aboutActive: false,
+    day: {},
+    viewDateTs: 0,
+    versionName: '2.0.8-release',
+    ui: {},
+    remindOn: false,
+    swCardCls: 'card sw-card',
+    swTrackCls: 'sw-track',
+    swKnobCls: 'sw-knob sw-knob-off',
+    xferActive: false,
+    xferCls: 'xf0',
+    xerrActive: false,
+    xerrTitle: '',
+    xerrLines: [],
+    diagStatus: '',
+    diagTime: '',
+    diagBg: '/common/st_bg_off.png',
+    diagIcon: '/common/icon_seal_hd.png',
+    diagTimeCls: '',
+    diagLabel: '',
+    skipArmed: false,
+    qaSkipCls: 'qa-btn-skip',
+    qaSkipText: ''
+  },
+  onInit() {
+    this.refreshI18n()
+    this.unsubscribeLang = i18n.onLangChange(() => {
+      this.refreshI18n()
+      this.refreshHome()
+      this.refreshDiagnostics()
+    })
+    this.unsubscribe = sync.onScheduleChange(() => {
+      this.bootPending = false
+      this.refreshHome()
+      this.refreshDiagnostics()
+      if (this._needFreshOnSettle) {
+        this._needFreshOnSettle = false
+        sync.ensureFresh('show-settle')
+      }
+    })
+    this.unsubscribeExport = sync.onExportState((st) => {
+      this.xferActive = !!st.active
+      const step = Math.min(100, Math.max(0, Math.round((st.percent || 0) / 5) * 5))
+      this.xferCls = 'xf' + step
+    })
+    this.unsubscribeXerr = sync.onXferError((st) => {
+      this.xerrActive = !!st.active
+      this.xerrTitle = st.title || i18n.t('xerrTitle')
+      const lines = []
+      const src = st.lines || []
+      for (let i = 0; i < src.length; i++) {
+        lines.push({ text: src[i], cls: i === 0 ? 'xerr-line-hd' : '' })
+      }
+      this.xerrLines = lines
+    })
+    sync.init()
+    this.probePlatform()
+    sync.loadRemindSwitch()
+    i18n.loadSavedLang()
+    this.bootPending = sync.isCachePending()
+    this.refreshHome()
+    this.refreshDiagnostics()
+    this.scheduleRefreshTick()
+  },
+  onShow() {
+    this.bootPending = sync.isCachePending()
+    this.refreshI18n()
+    this.refreshHome()
+    this.refreshDiagnostics()
+    this.scheduleRefreshTick()
+    sync.resumePolling()
+    if (this.bootPending) {
+      this._needFreshOnSettle = true
+    } else {
+      sync.ensureFresh('show')
+    }
+  },
+  onHide() {
+    this.stopRefreshTick()
+    this.disarmSkip()
+    this._touchActive = false
+    sync.pausePolling()
+  },
+  onDestroy() {
+    this.stopRefreshTick()
+    this.disarmSkip()
+    if (this.unsubscribe) {
+      this.unsubscribe()
+      this.unsubscribe = null
+    }
+    if (this.unsubscribeExport) {
+      this.unsubscribeExport()
+      this.unsubscribeExport = null
+    }
+    if (this.unsubscribeXerr) {
+      this.unsubscribeXerr()
+      this.unsubscribeXerr = null
+    }
+    if (this.unsubscribeLang) {
+      this.unsubscribeLang()
+      this.unsubscribeLang = null
+    }
+  },
+  refreshI18n() {
+    this.ui = {
+      appName: i18n.t('appName'),
+      appStatusTitle: i18n.t('appStatusTitle'),
+      aboutBtn: i18n.t('aboutBtn'),
+      todayBtn: i18n.t('todayBtn'),
+      backBtn: i18n.t('backBtn'),
+      secLanguage: i18n.t('secLanguage'),
+      langLabel: i18n.t('langLabel'),
+      langValue: i18n.t('langValue'),
+      secNotify: i18n.t('secNotify'),
+      notifyLabel: i18n.t('notifyLabel'),
+      secHowTo: i18n.t('secHowTo'),
+      howLine1: i18n.t('howLine1'),
+      howLine2: i18n.t('howLine2'),
+      howLine3: i18n.t('howLine3'),
+      secDevs: i18n.t('secDevs'),
+      roleDev1: i18n.t('roleDev1'),
+      roleDev2: i18n.t('roleDev2'),
+      roleDev3: i18n.t('roleDev3'),
+      secSupport: i18n.t('secSupport'),
+      wechatLabel: i18n.t('wechatLabel'),
+      xferExporting: i18n.t('xferExporting'),
+      btnSnooze10: i18n.t('btnSnooze10')
+    }
+    this.updateSkipButtonState()
+    if (this.xerrActive) {
+      this.xerrTitle = i18n.t('xerrTitle')
+    }
+  },
+  onTapLang() {
+    i18n.toggleLang(() => {
+      this.refreshI18n()
+      this.refreshHome()
+      this.refreshDiagnostics()
+    })
+    this.refreshI18n()
+    this.refreshHome()
+    this.refreshDiagnostics()
+  },
+  getViewDate() {
+    return this.viewDateTs ? new Date(this.viewDateTs) : new Date()
+  },
+  onTapRemind() {
+    const on = !this.remindOn
+    this.remindOn = on
+    this.applySwitchCls()
+    sync.setRemindSwitch(on, () => {
+      this.refreshDiagnostics()
+    })
+  },
+  applySwitchCls() {
+    const on = !!this.remindOn
+    this.swCardCls = 'card sw-card'
+    this.swTrackCls = on ? 'sw-track sw-track-on' : 'sw-track'
+    this.swKnobCls = on ? 'sw-knob sw-knob-on' : 'sw-knob sw-knob-off'
+  },
+  refreshDiagnostics() {
+    const s = sync.getStatus()
+    const on = !!s.ready
+    this.remindOn = !!s.remindOn
+    this.applySwitchCls()
+    this.diagStatus = i18n.t(on ? 'diagConnected' : 'diagDisconnected')
+    this.diagTime = s.lastAt ? util.formatClock(new Date(s.lastAt)) : '--:--'
+    this.diagBg = on ? '/common/st_bg_on.png' : '/common/st_bg_off.png'
+    this.diagIcon = on ? '/common/icon_check_hd.png' : '/common/icon_seal_hd.png'
+    this.diagTimeCls = on ? '' : 'st-amber'
+    this.diagLabel = (!on && s.diagHint) ? s.diagHint : i18n.t('diagLastSync')
+  },
+  buildDay(vm, now, viewDate) {
+    const isToday = vm.isToday
+    const nowMin = now.getHours() * 60 + now.getMinutes()
+    const groups = []
+    let total = 0
+    let remain = 0
+    for (let i = 0; i < vm.groups.length; i++) {
+      const g = vm.groups[i]
+      const items = []
+      for (let j = 0; j < g.courses.length; j++) {
+        const c = g.courses[j]
+        total++
+        if (hmToMin(c.endTime) > nowMin) remain++
+        items.push({
+          id: c.id,
+          name: c.name,
+          shortName: c.shortName || c.name,
+          timeText: c.timeText,
+          meta: c.meta,
+          shortMeta: c.shortMeta || c.meta,
+          status: c.status,
+          statusClass: c.statusKey === 'ongoing' ? 'card-stat-on' : ''
+        })
+      }
+      groups.push({ label: g.label, courses: items })
+    }
+
+    let summary
+    if (isToday) {
+      if (remain === 1) summary = i18n.t('sumTodayLeftOne')
+      else if (remain > 1) summary = i18n.t('sumTodayLeftMany', { n: remain })
+      else summary = i18n.t('sumTodayNone')
+    } else {
+      if (total === 1) summary = i18n.t('sumDayOne')
+      else if (total > 1) summary = i18n.t('sumDayMany', { n: total })
+      else summary = i18n.t('sumDayNone')
+    }
+
+    let hasFocus = false
+    let focusId = ''
+    let heroBg = ''
+    let heroIcon = ''
+    let heroLabel = ''
+    let heroCdClass = ''
+    let nextName = ''
+    let nextShortName = ''
+    let nextCountdown = ''
+    let nextMeta = ''
+    let hasProgress = false
+    let ringPercent = 0
+    let ringBlue = false
+    let ringRed = false
+    let ringGreen = false
+    let heroProgWidthCls = 'hp0'
+    let heroProgColorCls = 'hp-blue'
+    let isLiveTick = false
+    if (vm.nextCourse) {
+      hasFocus = true
+      focusId = vm.nextCourse.id || ''
+      nextName = vm.nextCourse.name
+      nextShortName = vm.nextCourse.shortName || vm.nextCourse.name
+      nextCountdown = vm.nextCourse.countdown
+      nextMeta = vm.nextCourse.shortMeta || vm.nextCourse.meta
+      isLiveTick = !!vm.nextCourse.isLiveTick
+      const pct = Math.max(0, Math.min(100, vm.nextCourse.progressPercent || 0))
+      const kind = vm.nextCourse.progressKind || 'none'
+      let isUrgent = false
+      if (vm.nextCourse.isCurrent) {
+        heroLabel = i18n.t('heroInClass')
+      } else if (minutesToStart(vm.nextCourse.startTime, now) <= schedule.preClassLeadMinutes()) {
+        heroLabel = i18n.t(vm.nextCourse.isBreak ? 'heroBreakNext' : 'heroStartingSoon')
+        isUrgent = true
+      } else if (vm.nextCourse.isBreak) {
+        heroLabel = i18n.t('heroBreakNext')
+      } else {
+        heroLabel = i18n.t('heroNextClass')
+      }
+      if (isUrgent) {
+        heroBg = HERO_BG_RED
+        heroIcon = ICON_MEGAPHONE
+        heroCdClass = 'hero-cd-red'
+      } else {
+        heroBg = HERO_BG_BLUE
+        heroIcon = ICON_PLANE
+        heroCdClass = 'hero-cd-blue'
+      }
+      if (isToday && kind !== 'none') {
+        hasProgress = true
+        ringPercent = pct
+        const step = Math.round(pct / 5) * 5
+        heroProgWidthCls = 'hp' + Math.max(0, Math.min(100, step))
+        if (isUrgent) {
+          ringRed = true
+          heroProgColorCls = 'hp-red'
+        } else if (kind === 'break') {
+          ringGreen = true
+          heroProgColorCls = 'hp-green'
+        } else {
+          ringBlue = true
+          heroProgColorCls = 'hp-blue'
+        }
+      }
+    }
+
+    const emptyState = vm.emptyState
+    const needPhone = emptyState === 'need-phone'
+    const pending = !!this.bootPending
+    const w = util.formatClock(now)
+    return {
+      isToday: isToday,
+      showToday: !isToday,
+      summary: pending ? '' : summary,
+      t0: w.charAt(0),
+      t1: w.charAt(1),
+      t2: w.charAt(2),
+      t3: w.charAt(3),
+      t4: w.charAt(4),
+      dateCn: util.formatDate(viewDate),
+      hasSummary: !pending && summary !== '',
+      barText: (vm.weekText ? vm.weekText + ' · ' : '') + util.getWeekday(viewDate),
+      hasFocus: hasFocus,
+      focusId: focusId,
+      showQuickActions: isToday && hasFocus,
+      heroBg: heroBg,
+      heroIcon: heroIcon,
+      heroLabel: heroLabel,
+      heroCdClass: heroCdClass,
+      nextName: nextName,
+      nextShortName: nextShortName,
+      nextCountdown: nextCountdown,
+      nextMeta: nextMeta,
+      hasProgress: hasProgress,
+      ringPercent: ringPercent,
+      ringBlue: ringBlue,
+      ringRed: ringRed,
+      ringGreen: ringGreen,
+      heroProgWidthCls: heroProgWidthCls,
+      heroProgColorCls: heroProgColorCls,
+      isLiveTick: isLiveTick,
+      groups: groups,
+      showEmpty: !pending && !vm.hasCourses,
+      showEmptySub: !pending && !vm.hasCourses,
+      emptyTitle: needPhone
+        ? i18n.t('emptyNeedPhone')
+        : emptyState === 'holiday'
+          ? i18n.t('emptyHoliday')
+          : i18n.t('emptyNoClass'),
+      emptySub: needPhone ? i18n.t('emptyNeedPhoneSub') : i18n.t('emptyRestSub')
+    }
+  },
+  refreshHome() {
+    const now = new Date()
+    const viewDate = this.getViewDate()
+    const vm = schedule.buildHomeViewModel(viewDate, util, now)
+    this.day = this.buildDay(vm, now, viewDate)
+    this.syncTickCadence()
+  },
+  stopRefreshTick() {
+    if (this._refreshTimer) {
+      clearInterval(this._refreshTimer)
+      this._refreshTimer = null
+    }
+    this._tickIntervalMs = 0
+  },
+  scheduleRefreshTick() {
+    const wantMs = (this.isHome && this.day && this.day.isLiveTick) ? 1000 : 30000
+    if (this._refreshTimer && this._tickIntervalMs === wantMs) return
+    this.stopRefreshTick()
+    this._tickIntervalMs = wantMs
+    this._refreshTimer = setInterval(() => {
+      if (this._touchActive && Date.now() - (this._touchAt || 0) < 5000) return
+      this.refreshHome()
+    }, wantMs)
+  },
+  syncTickCadence() {
+    if (!this.isHome && !this._refreshTimer) return
+    this.scheduleRefreshTick()
+  },
+  updateSkipButtonState() {
+    this.qaSkipCls = this.skipArmed ? 'qa-btn-confirm' : 'qa-btn-skip'
+    this.qaSkipText = i18n.t(this.skipArmed ? 'btnSkipConfirm' : 'btnSkipToday')
+  },
+  disarmSkip() {
+    if (this._skipConfirmTimer) {
+      clearTimeout(this._skipConfirmTimer)
+      this._skipConfirmTimer = null
+    }
+    if (this.skipArmed) {
+      this.skipArmed = false
+      this.updateSkipButtonState()
+    }
+  },
+  onTapSnooze() {
+    if (!this.day || !this.day.hasFocus) return
+    sync.sendSnoozeReminder(this.day.focusId, this.day.nextName, 10)
+  },
+  onTapSkipToday() {
+    if (!this.day || !this.day.hasFocus) return
+    if (!this.skipArmed) {
+      this.skipArmed = true
+      this.updateSkipButtonState()
+      if (this._skipConfirmTimer) clearTimeout(this._skipConfirmTimer)
+      this._skipConfirmTimer = setTimeout(() => {
+        this._skipConfirmTimer = null
+        this.skipArmed = false
+        this.updateSkipButtonState()
+      }, 4000)
+      return
+    }
+    this.disarmSkip()
+    const d = this.getViewDate()
+    const y = d.getFullYear()
+    const m = d.getMonth() + 1
+    const day = d.getDate()
+    const dateStr = y + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day)
+    sync.sendCancelClassToday(this.day.focusId, this.day.nextName, dateStr)
+  },
+  onSwipe(e) {
+    if (this._touchFromEdge) {
+      this._touchFromEdge = false
+      return
+    }
+    if (this._gestureSwiped) return
+    this._gestureSwiped = true
+    const dir = e && e.direction
+    if (dir === 'left' || dir === 'right') {
+      this.goDay(dir === 'left' ? 1 : -1)
+    }
+  },
+  onTouchEnd() {
+    this._touchActive = false
+  },
+  probePlatform() {
+    this._platform = '-'
+    try {
+      device.getInfo({
+        success: (info) => {
+          const name = (info && (info.platformVersionName || info.osVersionName)) || ''
+          this._platform = name + (info && info.APILevel != null ? ' / api' + info.APILevel : '')
+          console.log('[page] platform=' + name + ' screen=' + (info && info.screenWidth) + 'x' + (info && info.screenHeight))
+          if (i18n.applySystemLanguageHint(info && (info.language || info.locale))) {
+            this.refreshI18n()
+            this.refreshHome()
+          }
+          this.refreshDiagnostics()
+        },
+        fail: () => {
+          this.refreshDiagnostics()
+        }
+      })
+    } catch (e) {
+      console.log('[page] device.getInfo fail', e)
+    }
+  },
+  goDay(delta) {
+    const target = util.addDays(this.getViewDate(), delta)
+    this.viewDateTs = target.getTime()
+    this.refreshHome()
+    this.resetScroll()
+    this.refreshDiagnostics()
+  },
+  resetScroll() {
+    try {
+      const el = this.$element('homeScroll')
+      if (el && el.scrollTo) el.scrollTo({ top: 0, behavior: 'auto' })
+    } catch (e) {
+      // ignore
+    }
+  },
+  onPrevDay() {
+    this.goDay(-1)
+  },
+  onNextDay() {
+    this.goDay(1)
+  },
+  onBackToday() {
+    this.viewDateTs = 0
+    this.refreshHome()
+    this.resetScroll()
+  },
+  touchXY(t) {
+    if (!t) return null
+    const x = t.clientX != null ? t.clientX : t.pageX != null ? t.pageX : t.x
+    const y = t.clientY != null ? t.clientY : t.pageY != null ? t.pageY : t.y
+    if (x == null || y == null) return null
+    return { x: x, y: y }
+  },
+  onTouchStart(e) {
+    const t = e && e.touches && e.touches[0]
+    const p = this.touchXY(t)
+    this._touchActive = true
+    this._touchX = p ? p.x : null
+    this._touchY = p ? p.y : null
+    this._touchAt = Date.now()
+    this._touchFromEdge = !!(p && p.x <= EDGE_W)
+    this._gestureSwiped = false
+  },
+  onTabHome() {
+    this.isHome = true
+    this.isAbout = false
+    this.aboutActive = false
+    this.barMaskCls = 'bm-home'
+    this.barMaskSrc = '/common/barmask_home.png'
+    this.refreshHome()
+  },
+  onAboutSwipe(e) {
+    if (e && e.direction === 'right') this.onTabHome()
+  },
+  onXerrTap() {
+    sync.dismissXferError()
+  },
+  onXerrSwipe(e) {
+    if (e && e.direction === 'right') this.onXerrTap()
+  },
+  onAboutTouchEnd(e) {
+    this._touchActive = false
+    const sx = this._touchX
+    const sy = this._touchY
+    this._touchX = null
+    this._touchY = null
+    if (sx == null || sy == null) return
+    const t = e && ((e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]))
+    const p = this.touchXY(t)
+    if (!p) return
+    const dx = p.x - sx
+    const dy = p.y - sy
+    if (Date.now() - (this._touchAt || 0) > 700 || dx < 44 || dx < 1.5 * Math.abs(dy)) return
+    this.onTabHome()
+  },
+  onTabAbout() {
+    this.isHome = false
+    this.isAbout = true
+    this.aboutActive = true
+    this.barMaskCls = 'bm-about'
+    this.barMaskSrc = '/common/barmask_about.png'
+    this.refreshDiagnostics()
+  }
+}
+</script>
+
+<style>
+  .page {
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    background-color: #000000;
+  }
+
+  .page-stack {
+    width: 100%;
+    height: 100%;
+  }
+
+  .body-layer {
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .sys-back-edge {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 16px;
+    height: 100%;
+    background-color: transparent;
+  }
+
+  .body {
+    width: 100%;
+    height: 100%;
+    flex-shrink: 0;
+    flex-direction: column;
+  }
+
+  .screen {
+    width: 100%;
+    flex-direction: column;
+    flex-shrink: 0;
+    padding-left: 49px;
+    padding-right: 49px;
+  }
+
+  .screen-home {
+    padding-top: 144px;
+    padding-bottom: 116px;
+  }
+
+  .hd {
+    position: absolute;
+    left: 0px;
+    right: 0px;
+    top: 0px;
+    height: 128px;
+    background-color: #000000;
+  }
+
+  .arc-ch {
+    position: absolute;
+    display: flex;
+    align-items: flex-end;
+    text-align: center;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.6);
+    lines: 1;
+  }
+
+  .arc-t0 {
+    left: 195.7px;
+    top: 5.0px;
+    width: 16px;
+    height: 28px;
+    font-size: 28px;
+    transform: rotate(-9.3deg);
+    transform-origin: 8.0px 14.0px;
+  }
+
+  .arc-t1 {
+    left: 215.5px;
+    top: 2.6px;
+    width: 16px;
+    height: 28px;
+    font-size: 28px;
+    transform: rotate(-4.2deg);
+    transform-origin: 8.0px 14.0px;
+  }
+
+  .arc-t2 {
+    left: 235.5px;
+    top: 2.0px;
+    width: 9px;
+    height: 28px;
+    font-size: 28px;
+    transform: rotate(0.0deg);
+    transform-origin: 4.5px 14.0px;
+  }
+
+  .arc-t3 {
+    left: 248.5px;
+    top: 2.6px;
+    width: 16px;
+    height: 28px;
+    font-size: 28px;
+    transform: rotate(4.2deg);
+    transform-origin: 8.0px 14.0px;
+  }
+
+  .arc-t4 {
+    left: 268.3px;
+    top: 5.0px;
+    width: 16px;
+    height: 28px;
+    font-size: 28px;
+    transform: rotate(9.3deg);
+    transform-origin: 8.0px 14.0px;
+  }
+
+  .hd-body {
+    position: absolute;
+    left: 106px;
+    top: 42px;
+    width: 310px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hd-date-text {
+    height: 28px;
+    font-size: 23px;
+    font-weight: bold;
+    color: #c7c7cc;
+    lines: 1;
+  }
+
+  .hd-sub {
+    height: 36px;
+    font-size: 26px;
+    font-weight: bold;
+    color: #ffffff;
+    lines: 1;
+    margin-top: 4px;
+  }
+
+  .hero-wrap {
+    width: 100%;
+    flex-shrink: 0;
+    flex-direction: column;
+    margin-bottom: 4px;
+  }
+
+  .hero {
+    width: 100%;
+    height: 224px;
+    flex-shrink: 0;
+    flex-direction: column;
+    position: relative;
+    border-radius: 20px;
+    background-color: #222222;
+    overflow: hidden;
+  }
+
+  .hero-body {
+    position: absolute;
+    left: 0px;
+    right: 0px;
+    top: 0px;
+    bottom: 0px;
+    flex-direction: column;
+    flex-shrink: 0;
+    justify-content: center;
+    padding-top: 12px;
+    padding-right: 20px;
+    padding-bottom: 12px;
+    padding-left: 20px;
+  }
+
+  .hero-bg {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 382px;
+    height: 224px;
+    object-fit: fill;
+  }
+
+  .hero-icon {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    width: 70px;
+    height: 70px;
+  }
+
+  .hero-label {
+    flex-shrink: 0;
+    font-size: 24px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.75);
+    lines: 1;
+  }
+
+  .hero-info {
+    width: 100%;
+    flex-shrink: 0;
+    flex-direction: column;
+    margin-top: 2px;
+  }
+
+  .hero-name {
+    width: 282px;
+    flex-shrink: 0;
+    font-size: 31px;
+    font-weight: bold;
+    color: #ffffff;
+    lines: 2;
+  }
+
+  .hero-cd {
+    width: 100%;
+    flex-shrink: 0;
+    font-size: 25px;
+    font-weight: bold;
+    lines: 1;
+    margin-top: 2px;
+  }
+
+  .hero-cd-blue {
+    color: #6cafff;
+  }
+
+  .hero-cd-red {
+    color: #ff6c6c;
+  }
+
+  .hero-meta {
+    width: 100%;
+    flex-shrink: 0;
+    font-size: 20px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.75);
+    lines: -1;
+    margin-top: 8px;
+  }
+
+  .sec {
+    width: 100%;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding-top: 12px;
+    padding-bottom: 10px;
+  }
+
+  .sec-line {
+    flex-grow: 1;
+    flex-shrink: 1;
+    height: 1px;
+    background-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .sec-label {
+    flex-shrink: 0;
+    font-size: 22px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.8);
+    text-align: center;
+    margin-left: 10px;
+    margin-right: 10px;
+    lines: 1;
+  }
+
+  .card-wrap {
+    width: 100%;
+    flex-shrink: 0;
+    flex-direction: column;
+    margin-bottom: 10px;
+  }
+
+  .card {
+    width: 100%;
+    flex-shrink: 0;
+    flex-direction: column;
+    padding-top: 12px;
+    padding-right: 14px;
+    padding-bottom: 12px;
+    padding-left: 16px;
+    background-color: #222222;
+    border-radius: 20px;
+    overflow: visible;
+  }
+
+  .card-stat {
+    width: 100%;
+    flex-shrink: 0;
+    font-size: 22px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.5);
+    lines: 1;
+  }
+
+  .card-stat-on {
+    color: #6cafff;
+  }
+
+  .card-name {
+    width: 100%;
+    flex-shrink: 0;
+    font-size: 29px;
+    font-weight: bold;
+    color: #ffffff;
+    lines: -1;
+    margin-top: 2px;
+  }
+
+  .card-time {
+    width: 100%;
+    flex-shrink: 0;
+    font-size: 27px;
+    font-weight: bold;
+    color: #6cafff;
+    lines: 1;
+  }
+
+  .card-meta {
+    width: 100%;
+    flex-shrink: 0;
+    font-size: 20px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.75);
+    lines: -1;
+    margin-top: 8px;
+  }
+
+  .empty {
+    width: 100%;
+    height: 130px;
+    flex-shrink: 0;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding-top: 20px;
+  }
+
+  .empty-text {
+    flex-shrink: 0;
+    font-size: 25px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.5);
+    text-align: center;
+    lines: -1;
+  }
+
+  .tail {
+    width: 100%;
+    height: 140px;
+    flex-shrink: 0;
+  }
+
+  .actions {
+    width: 100%;
+    flex-shrink: 0;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    padding-top: 12px;
+    padding-bottom: 8px;
+  }
+
+  .pill {
+    height: 60px;
+    flex-shrink: 0;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border-radius: 30px;
+  }
+
+  .pill-about {
+    width: 132px;
+    background-color: #222222;
+  }
+
+  .pill-today {
+    width: 114px;
+    margin-left: 10px;
+    background-color: #1580ff;
+  }
+
+  .pill-text {
+    font-size: 24px;
+    font-weight: bold;
+    color: #ffffff;
+    text-align: center;
+    lines: 1;
+  }
+
+  .daybar {
+    position: absolute;
+    left: 0px;
+    right: 0px;
+    bottom: 0px;
+    height: 76px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 120px;
+    padding-left: 120px;
+    background-color: #000000;
+  }
+
+  .daybar-btn {
+    width: 26px;
+    height: 28px;
+    flex-shrink: 0;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .caret {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+  }
+
+  .daybar-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 22px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.8);
+    text-align: center;
+    lines: 1;
+  }
+
+  .barmask-img {
+    position: absolute;
+    left: 0px;
+    right: 0px;
+    bottom: 0px;
+    width: 480px;
+  }
+
+  .bm-home {
+    height: 120px;
+  }
+
+  .bm-about {
+    height: 130px;
+  }
+
+  .headmask-img {
+    position: absolute;
+    left: 0px;
+    right: 0px;
+    top: 0px;
+    width: 480px;
+    height: 150px;
+  }
+
+  .backbar {
+    position: absolute;
+    left: 0px;
+    right: 0px;
+    bottom: 0px;
+    height: 76px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    background-color: #000000;
+  }
+
+  .screen-about {
+    padding-top: 132px;
+    padding-bottom: 124px;
+    padding-left: 64px;
+    padding-right: 64px;
+  }
+
+  .ahd {
+    position: absolute;
+    left: 0px;
+    right: 0px;
+    top: 0px;
+    height: 96px;
+    background-color: #000000;
+  }
+
+  .headmask-about {
+    height: 180px;
+  }
+
+  .ab-back {
+    position: absolute;
+    left: 108px;
+    top: 43px;
+    width: 48px;
+    height: 48px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border-radius: 24px;
+  }
+
+  .ab-caret {
+    width: 30px;
+    height: 30px;
+  }
+
+  .ahd-title {
+    position: absolute;
+    left: 0px;
+    right: 0px;
+    top: 47px;
+    font-size: 26px;
+    font-weight: bold;
+    color: #ffffff;
+    text-align: center;
+    lines: 1;
+  }
+
+  .ab-app {
+    width: 100%;
+    height: 108px;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .ab-app-icon {
+    width: 78px;
+    height: 78px;
+    flex-shrink: 0;
+  }
+
+  .ab-app-text {
+    flex-direction: column;
+    margin-left: 14px;
+  }
+
+  .ab-app-name {
+    font-size: 28px;
+    font-weight: bold;
+    color: #ffffff;
+    lines: 1;
+  }
+
+  .ab-app-ver {
+    font-size: 20px;
+    color: rgba(255, 255, 255, 0.7);
+    lines: 1;
+    margin-top: 4px;
+  }
+
+  .status-card {
+    height: 172px;
+    flex-shrink: 0;
+    padding-top: 0px;
+    padding-right: 0px;
+    padding-bottom: 0px;
+    padding-left: 0px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .st-bg {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 352px;
+    height: 172px;
+  }
+
+  .st-row1 {
+    position: absolute;
+    left: 16px;
+    top: 0px;
+    height: 60px;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .st-title {
+    font-size: 28px;
+    font-weight: bold;
+    color: #ffffff;
+    lines: 1;
+  }
+
+  .st-icon {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 68px;
+    height: 68px;
+  }
+
+  .st-time {
+    position: absolute;
+    left: 16px;
+    top: 86px;
+    font-size: 27px;
+    font-weight: bold;
+    color: #ffffff;
+    lines: 1;
+  }
+
+  .st-amber {
+    color: #ffc160;
+  }
+
+  .st-label {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 128px;
+    font-size: 20px;
+    color: rgba(255, 255, 255, 0.75);
+    lines: 1;
+  }
+
+  .sec-wrap {
+    width: 100%;
+    height: 58px;
+    flex-shrink: 0;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .section-label {
+    font-size: 26px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.8);
+    lines: 1;
+  }
+
+  .sw-card {
+    width: 100%;
+    height: 90px;
+    flex-shrink: 0;
+    padding-top: 0px;
+    padding-right: 0px;
+    padding-bottom: 0px;
+    padding-left: 0px;
+    position: relative;
+    background-color: #222222;
+    border-radius: 20px;
+    overflow: visible;
+  }
+
+  .sw-label {
+    position: absolute;
+    left: 20px;
+    top: 27px;
+    font-size: 26px;
+    font-weight: bold;
+    color: #ffffff;
+    lines: 1;
+  }
+
+  .lang-pill {
+    position: absolute;
+    right: 26px;
+    top: 21px;
+    width: 120px;
+    height: 47px;
+    border-radius: 24px;
+    background-color: #3773ff;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .lang-pill-text {
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffffff;
+    text-align: center;
+    lines: 1;
+  }
+
+  .sw-track {
+    position: absolute;
+    right: 26px;
+    top: 21px;
+    width: 92px;
+    height: 47px;
+    border-radius: 24px;
+    background-color: #181717;
+  }
+
+  .sw-track-on {
+    background-color: #3773ff;
+  }
+
+  .sw-knob {
+    position: absolute;
+    top: 5px;
+    width: 37px;
+    height: 37px;
+    border-radius: 19px;
+  }
+
+  .sw-knob-off {
+    left: 5px;
+    background-color: #4a4a4a;
+  }
+
+  .sw-knob-on {
+    left: 50px;
+    background-color: #ffffff;
+  }
+
+  .how-card {
+    flex-shrink: 0;
+    padding-top: 16px;
+    padding-right: 12px;
+    padding-bottom: 16px;
+    padding-left: 12px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .how-l1 {
+    width: 100%;
+    font-size: 22px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.75);
+    text-align: center;
+    line-height: 36px;
+    lines: 1;
+  }
+
+  .how-l2 {
+    width: 100%;
+    font-size: 28px;
+    font-weight: bold;
+    color: #6cafff;
+    text-align: center;
+    line-height: 36px;
+    lines: 1;
+  }
+
+  .how-l3 {
+    width: 100%;
+    font-size: 22px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.75);
+    text-align: center;
+    line-height: 36px;
+    lines: 1;
+  }
+
+  .people-card {
+    height: 300px;
+    flex-shrink: 0;
+    padding-top: 0px;
+    padding-right: 0px;
+    padding-bottom: 0px;
+    padding-left: 0px;
+    position: relative;
+  }
+
+  .person {
+    position: absolute;
+    flex-shrink: 0;
+    left: 14px;
+    width: 324px;
+    height: 68px;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .p1 { top: 14px; }
+  .p2 { top: 108px; }
+  .p3 { top: 202px; }
+
+  .avatar {
+    width: 68px;
+    height: 68px;
+    flex-shrink: 0;
+    background-color: transparent;
+    margin-right: 14px;
+  }
+
+  .person-text {
+    flex-direction: column;
+  }
+
+  .person-name {
+    font-size: 25px;
+    font-weight: bold;
+    color: #ffffff;
+    lines: 1;
+  }
+
+  .person-role {
+    font-size: 19px;
+    color: rgba(255, 255, 255, 0.75);
+    lines: 1;
+    margin-top: 2px;
+  }
+
+  .rw-card {
+    height: 330px;
+    flex-shrink: 0;
+    padding-top: 0px;
+    padding-right: 0px;
+    padding-bottom: 0px;
+    padding-left: 0px;
+    align-items: center;
+  }
+
+  .rw-block {
+    position: relative;
+    width: 240px;
+    height: 298px;
+    margin-top: 15px;
+    background-color: #ffffff;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .rw-qr {
+    position: absolute;
+    left: 11px;
+    top: 2px;
+    width: 218px;
+    height: 228px;
+  }
+
+  .rw-band {
+    position: absolute;
+    left: 0px;
+    top: 206px;
+    width: 240px;
+    height: 92px;
+  }
+
+  .rw-band-text {
+    position: absolute;
+    left: 0px;
+    top: 252px;
+    width: 100%;
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    color: #ffffff;
+    lines: 1;
+  }
+
+  .xfer {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: #000000;
+  }
+
+  .xfer-circle {
+    width: 150px;
+    height: 150px;
+    flex-shrink: 0;
+    border-radius: 75px;
+    align-items: center;
+    justify-content: center;
+    background-color: #4a8bff;
+  }
+
+  .xfer-arrow {
+    width: 90px;
+    height: 92px;
+  }
+
+  .xfer-text {
+    margin-top: 20px;
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: bold;
+    color: #ffffff;
+    text-align: center;
+  }
+
+  .xfer-track {
+    width: 176px;
+    height: 8px;
+    flex-shrink: 0;
+    margin-top: 14px;
+    border-radius: 4px;
+    flex-direction: row;
+    background-color: #1b2b45;
+  }
+
+  .xfer-fill {
+    height: 8px;
+    border-radius: 4px;
+    background-color: #4a8bff;
+  }
+
+  .xf0 { width: 0px; }
+  .xf5 { width: 9px; }
+  .xf10 { width: 18px; }
+  .xf15 { width: 26px; }
+  .xf20 { width: 35px; }
+  .xf25 { width: 44px; }
+  .xf30 { width: 53px; }
+  .xf35 { width: 62px; }
+  .xf40 { width: 70px; }
+  .xf45 { width: 79px; }
+  .xf50 { width: 88px; }
+  .xf55 { width: 97px; }
+  .xf60 { width: 106px; }
+  .xf65 { width: 114px; }
+  .xf70 { width: 123px; }
+  .xf75 { width: 132px; }
+  .xf80 { width: 141px; }
+  .xf85 { width: 150px; }
+  .xf90 { width: 158px; }
+  .xf95 { width: 167px; }
+  .xf100 { width: 176px; }
+
+  .xerr {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: #000000;
+  }
+
+  .xerr-circle {
+    width: 150px;
+    height: 150px;
+    flex-shrink: 0;
+    border-radius: 75px;
+    align-items: center;
+    justify-content: center;
+    background-color: #ed4040;
+  }
+
+  .xerr-cross {
+    width: 83px;
+    height: 83px;
+  }
+
+  .xerr-title {
+    margin-top: 19px;
+    font-size: 24px;
+    line-height: 29px;
+    font-weight: bold;
+    color: #ffffff;
+    text-align: center;
+    lines: 1;
+  }
+
+  .xerr-log {
+    width: 270px;
+    height: 120px;
+    flex-direction: column;
+    margin-top: 0px;
+    overflow: hidden;
+  }
+
+  .xerr-line {
+    width: 100%;
+    font-size: 20px;
+    line-height: 24px;
+    color: rgba(255, 255, 255, 0.55);
+    lines: 1;
+  }
+
+  .xerr-line-hd {
+    color: #ffffff;
+    font-weight: bold;
+  }
+
+  /* 480x480 Watch S4 Bezel Progress Ring (leaves top +-26deg clock arc clear) */
+  .ring-arc {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    width: 472px;
+    height: 472px;
+    start-angle: 26deg;
+    total-angle: 308deg;
+    stroke-width: 5px;
+    layer-color: #1c1c1e;
+  }
+
+  .ring-blue {
+    color: #6cafff;
+  }
+
+  .ring-red {
+    color: #ff6c6c;
+  }
+
+  .ring-green {
+    color: #34d399;
+  }
+
+  /* Hero inline progress bar */
+  .hero-prog-track {
+    width: 340px;
+    height: 6px;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.16);
+    flex-direction: row;
+    margin-top: 8px;
+  }
+
+  .hero-prog-fill {
+    height: 6px;
+    border-radius: 3px;
+  }
+
+  .hp-blue { background-color: #6cafff; }
+  .hp-red { background-color: #ff6c6c; }
+  .hp-green { background-color: #34d399; }
+
+  .hp0 { width: 0px; }
+  .hp5 { width: 17px; }
+  .hp10 { width: 34px; }
+  .hp15 { width: 51px; }
+  .hp20 { width: 68px; }
+  .hp25 { width: 85px; }
+  .hp30 { width: 102px; }
+  .hp35 { width: 119px; }
+  .hp40 { width: 136px; }
+  .hp45 { width: 153px; }
+  .hp50 { width: 170px; }
+  .hp55 { width: 187px; }
+  .hp60 { width: 204px; }
+  .hp65 { width: 221px; }
+  .hp70 { width: 238px; }
+  .hp75 { width: 255px; }
+  .hp80 { width: 272px; }
+  .hp85 { width: 289px; }
+  .hp90 { width: 306px; }
+  .hp95 { width: 323px; }
+  .hp100 { width: 340px; }
+
+  /* Two-way quick actions directly under Hero card */
+  .qa-row {
+    width: 100%;
+    flex-shrink: 0;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    margin-bottom: 4px;
+  }
+
+  .qa-btn {
+    width: 186px;
+    height: 46px;
+    border-radius: 23px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .qa-btn-snooze {
+    background-color: #1c2d4a;
+  }
+
+  .qa-btn-skip {
+    background-color: #262629;
+  }
+
+  .qa-btn-confirm {
+    background-color: #6e1e1e;
+  }
+
+  .qa-text {
+    font-size: 20px;
+    font-weight: bold;
+    color: #ffffff;
+    text-align: center;
+    lines: 1;
+  }
+</style>

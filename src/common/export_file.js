@@ -71,7 +71,7 @@ const SCHEDULE_GAP_MS = 60 * 1000
 
 let lastScheduleAt = 0
 let lastScheduleSig = ''
-let lastResult = { ok: false, path: '', len: 0, at: 0, err: '尚未导出', okPaths: [], failPaths: [] }
+let lastResult = { ok: false, path: '', len: 0, at: 0, err: 'not exported yet', okPaths: [], failPaths: [] }
 
 function fileApi() {
   try {
@@ -122,7 +122,7 @@ function dirOf(uri) {
 function writeAll(uris, index, text, cb, okPaths, failPaths) {
   const api = fileApi()
   if (!api || typeof api.writeText !== 'function') {
-    cb({ ok: false, okPaths: okPaths, failPaths: failPaths, err: '无 writeText' })
+    cb({ ok: false, okPaths: okPaths, failPaths: failPaths, err: 'no writeText' })
     return
   }
   if (index >= uris.length) {
@@ -135,7 +135,7 @@ function writeAll(uris, index, text, cb, okPaths, failPaths) {
       okShort: okPaths.map(shortUri),
       failShort: failPaths.map(function (p) { return shortUri(p.split('(')[0]) }),
       failPaths: failPaths,
-      err: okPaths.length ? '' : '所有路径都写不进去'
+      err: okPaths.length ? '' : 'all write paths failed'
     })
     return
   }
@@ -174,11 +174,11 @@ function finish(cb, result, extra) {
 function writeSchedule(payloadJson, cb, force) {
   const now = Date.now()
   if (!payloadJson) {
-    finish(cb, { ok: false, path: '', len: 0, at: now, err: '没有可导出的课表', okPaths: [], failPaths: [] })
+    finish(cb, { ok: false, path: '', len: 0, at: now, err: 'no schedule to export', okPaths: [], failPaths: [] })
     return
   }
   if (!force && lastScheduleAt > 0 && now - lastScheduleAt < SCHEDULE_GAP_MS && payloadJson === lastScheduleSig) {
-    finish(cb, { ok: true, path: lastResult.path, len: lastResult.len, at: lastResult.at, err: '节流跳过', okPaths: lastResult.okPaths || [], failPaths: [] })
+    finish(cb, { ok: true, path: lastResult.path, len: lastResult.len, at: lastResult.at, err: 'throttled', okPaths: lastResult.okPaths || [], failPaths: [] })
     return
   }
   lastScheduleAt = now
@@ -200,7 +200,7 @@ function writeSchedule(payloadJson, cb, force) {
 function writeSummary(summaryJson, cb, force) {
   const now = Date.now()
   if (!summaryJson) {
-    finish(cb, { ok: false, path: '', len: 0, at: now, err: '没有摘要内容', okPaths: [], failPaths: [] })
+    finish(cb, { ok: false, path: '', len: 0, at: now, err: 'empty summary', okPaths: [], failPaths: [] })
     return
   }
   writeAll(SUMMARY_URIS, 0, summaryJson, function (r) {
@@ -214,7 +214,7 @@ function writeSummary(summaryJson, cb, force) {
 function removeExports(cb) {
   const api = fileApi()
   if (!api || typeof api['delete'] !== 'function') {
-    finish(cb, { ok: false, path: '', len: 0, at: Date.now(), err: '无 delete', okPaths: [], failPaths: [] })
+    finish(cb, { ok: false, path: '', len: 0, at: Date.now(), err: 'no delete', okPaths: [], failPaths: [] })
     return
   }
   const all = SCHEDULE_URIS.concat(SUMMARY_URIS)
@@ -255,7 +255,7 @@ function exportFromCache(cb, force) {
         writeSchedule(typeof value === 'string' ? value : '', cb, force)
       },
       fail: function (data, code) {
-        finish(cb, { ok: false, path: '', len: 0, at: Date.now(), err: '读缓存失败 code=' + code, okPaths: [], failPaths: [] })
+        finish(cb, { ok: false, path: '', len: 0, at: Date.now(), err: 'cache read failed code=' + code, okPaths: [], failPaths: [] })
       }
     })
   } catch (e) {

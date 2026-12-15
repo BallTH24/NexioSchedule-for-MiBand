@@ -59,10 +59,10 @@
              无课时它跟在空态后面，空态上移它自然跟着上移，无需单独变体。 -->
         <div class="actions">
           <div class="pill pill-about" onclick="onTabAbout">
-            <text class="pill-text">关于</text>
+            <text class="pill-text">{{ui.aboutBtn}}</text>
           </div>
           <div class="pill pill-today" if="{{day.showToday}}" onclick="onBackToday">
-            <text class="pill-text">今</text>
+            <text class="pill-text">{{ui.todayBtn}}</text>
           </div>
         </div>
       </div>
@@ -75,7 +75,7 @@
         <div class="ab-back" onclick="onTabHome">
           <image class="ab-caret" src="/common/caret_left.png"></image>
         </div>
-        <text class="ab-title">应用状态</text>
+        <text class="ab-title">{{ui.appStatusTitle}}</text>
         <text class="ab-clock">{{day.clockText}}</text>
       </div>
 
@@ -83,7 +83,7 @@
       <div class="ab-app">
         <image class="ab-app-icon" src="/common/about_icon_round.png"></image>
         <div class="ab-app-text">
-          <text class="ab-app-name">Nexio课程表</text>
+          <text class="ab-app-name">{{ui.appName}}</text>
           <text class="ab-app-ver">v{{versionName}}</text>
         </div>
       </div>
@@ -100,38 +100,38 @@
         <text class="st-label">{{diagLabel}}</text>
       </div>
 
-      <!-- 主动通知开关（设计稿「按钮打开样式」/「未安装Nexio_Alert样式」）。
-           位置照设计稿：连接状态卡之后、如何使用之前。
-           开关是自绘的（div 轨道 + div 圆钮），不用 <switch> 组件 ——
-           设计稿给了 82x42 轨道 / 33 圆钮和蓝白两套配色，组件改不到这个尺寸。
-           不做「模块装没装」的检测：读回执受文件分区映射影响，
-           判不准反而误导用户（明明在跑却显示未安装、开关还被灰掉）。
-           开关一律可点，打开就写摘要；装没装由模块自己的界面说了算。 -->
+      <!-- Language switcher -->
       <div class="sec-wrap">
-        <text class="section-label">通知开关</text>
+        <text class="section-label">{{ui.secLanguage}}</text>
+      </div>
+      <div class="card sw-card" onclick="onTapLang">
+        <text class="sw-label">{{ui.langLabel}}</text>
+        <div class="lang-pill">
+          <text class="lang-pill-text">{{ui.langValue}}</text>
+        </div>
+      </div>
+
+      <div class="sec-wrap">
+        <text class="section-label">{{ui.secNotify}}</text>
       </div>
       <div class="{{swCardCls}}" onclick="onTapRemind">
-        <text class="sw-label">主动通知</text>
+        <text class="sw-label">{{ui.notifyLabel}}</text>
         <div class="{{swTrackCls}}">
           <div class="{{swKnobCls}}"></div>
         </div>
       </div>
 
-      <!-- 如何使用：紧跟主动通知开关（先看连没连上、能不能开提醒，再看怎么连）。
-           文案与标准版逐字一致（安卓手机下载 / Nexio课程表 / 连接后使用），
-           只按 336 画布放大字号；三行拆法也照搬标准版 —— 跨版本对齐比
-           "本机放得下就写成一行"更好维护，RW6(432) 上再居中显示也不会显得空。 -->
       <div class="sec-wrap">
-        <text class="section-label">如何使用</text>
+        <text class="section-label">{{ui.secHowTo}}</text>
       </div>
       <div class="card how-card">
-        <text class="how-l1">安卓手机下载</text>
-        <text class="how-l2">Nexio课程表</text>
-        <text class="how-l3">连接后使用</text>
+        <text class="how-l1">{{ui.howLine1}}</text>
+        <text class="how-l2">{{ui.howLine2}}</text>
+        <text class="how-l3">{{ui.howLine3}}</text>
       </div>
 
       <div class="sec-wrap">
-        <text class="section-label">开发人员名单</text>
+        <text class="section-label">{{ui.secDevs}}</text>
       </div>
 
       <!-- 人员卡（38:456）：3 行 64 头像 + 姓名/职能 -->
@@ -139,28 +139,28 @@
         <div class="person p1">
           <image class="avatar" src="/common/photo1.png"></image>
           <div class="person-text">
-            <text class="person-name">一個小果冻</text>
-            <text class="person-role">快应用开发设计</text>
+            <text class="person-name">Alittlejelly</text>
+            <text class="person-role">{{ui.roleDev1}}</text>
           </div>
         </div>
         <div class="person p2">
           <image class="avatar" src="/common/photo3.png"></image>
           <div class="person-text">
-            <text class="person-name">安龙 Aurysian</text>
-            <text class="person-role">快应用 UI 设计</text>
+            <text class="person-name">Aurysian</text>
+            <text class="person-role">{{ui.roleDev2}}</text>
           </div>
         </div>
         <div class="person p3">
           <image class="avatar" src="/common/photo2.png"></image>
           <div class="person-text">
             <text class="person-name">Sunlight</text>
-            <text class="person-role">原应用开发设计</text>
+            <text class="person-role">{{ui.roleDev3}}</text>
           </div>
         </div>
       </div>
 
       <div class="sec-wrap">
-        <text class="section-label">打赏支持</text>
+        <text class="section-label">{{ui.secSupport}}</text>
       </div>
 
       <!-- 打赏（38:480）：二维码固定展示；按需求不提供点击放大/跳页 -->
@@ -168,7 +168,7 @@
         <div class="rw-block">
           <image class="rw-qr" src="/common/reward_qr.png"></image>
           <image class="rw-band" src="/common/rw_band.png"></image>
-          <text class="rw-band-text">微信</text>
+          <text class="rw-band-text">{{ui.wechatLabel}}</text>
         </div>
       </div>
     </div>
@@ -219,20 +219,15 @@
     <!-- 关于页的返回（设计稿头部已有 ‹，底部药丸沿用原交互保留） -->
     <div class="backbar" if="{{isAbout}}">
       <div class="pill pill-about" onclick="onTabHome">
-        <text class="pill-text">返回</text>
+        <text class="pill-text">{{ui.backBtn}}</text>
       </div>
     </div>
 
-    <!-- ===== 回传浮层（设计稿：蓝圈白箭头 + 正在回传课表 + 进度条）=====
-         对端（AstroBox 插件「从手环获取课表」）发 action=export 拉课表时盖上，
-         回包发出后自动收起。放在 .page 的最后一个子节点：渲染顺序即堆叠顺序，
-         不依赖 z-index。整块内容垂直居中 —— 设计稿内容区 122~361，中心 241，
-         与 480 屏的中心几乎重合，换到宽屏（RW6）也自然居中。 -->
     <div class="xfer" if="{{xferActive}}">
       <div class="xfer-circle">
         <image class="xfer-arrow" src="/common/xfer_arrow.png"></image>
       </div>
-      <text class="xfer-text">正在回传课表</text>
+      <text class="xfer-text">{{ui.xferExporting}}</text>
       <div class="xfer-track">
         <div class="xfer-fill {{xferCls}}"></div>
       </div>
@@ -259,6 +254,7 @@
 import sync from '../../common/sync'
 import schedule from '../../common/schedule'
 import util from '../../common/util'
+import i18n from '../../common/i18n'
 import device from '@system.device'
 
 /** 左缘留给系统「右滑回桌面」的宽度，与 .sys-back-edge 保持一致 */
@@ -328,7 +324,8 @@ export default {
     day: {},
     viewDateTs: 0,
     /* 与 manifest.json 的 versionName 保持一致 */
-    versionName: '2.0.7-release',
+    versionName: '2.0.8-release',
+    ui: {},
     /* 回传浮层：对端（AstroBox 插件）拉课表时覆盖全屏。
        xferCls 是进度条填充宽度类（xf0/xf5…/xf100，满宽 182px），
        由 sync.onExportState 推进 */
@@ -337,7 +334,7 @@ export default {
     /* 传输失败页（设计稿「画板 1 副本 5」）：手机推的课表用不了 / 请求后手机没回应
        时整屏盖上。内容来自 sync.onXferError，点一下收起（sync.dismissXferError）。 */
     xerrActive: false,
-    xerrTitle: '传输出错',
+    xerrTitle: '',
     xerrLines: [],
     clsXerr: 'xerr',
     /* 手机连接状态卡（常驻）：按连接态换渐变底 / 图标 / 时间颜色 */
@@ -347,9 +344,15 @@ export default {
     diagIcon: '/common/icon_seal_hd.png',
     diagTimeCls: '',
     /* 状态卡副文案：连接正常时说明时间含义，连不上时换成原因（诊断码 → 一句话） */
-    diagLabel: '最后一次本地更新时间'
+    diagLabel: ''
   },
   onInit() {
+    this.refreshI18n()
+    this.unsubscribeLang = i18n.onLangChange(() => {
+      this.refreshI18n()
+      this.refreshHome()
+      this.refreshDiagnostics()
+    })
     this.unsubscribe = sync.onScheduleChange(() => {
       // 缓存 settle 的第一次通知：解除空态/概览抑制，再正常刷新
       this.bootPending = false
@@ -373,7 +376,7 @@ export default {
     // 页面只负责加首行高亮的类 —— 首行是时间 + 哪一步失败。
     this.unsubscribeXerr = sync.onXferError((st) => {
       this.xerrActive = !!st.active
-      if (st.title) this.xerrTitle = st.title
+      this.xerrTitle = st.title || i18n.t('xerrTitle')
       const lines = []
       const src = st.lines || []
       for (let i = 0; i < src.length; i++) {
@@ -383,26 +386,27 @@ export default {
     })
     sync.init()
     this.probePlatform()
+    sync.loadRemindSwitch()
+    i18n.loadSavedLang()
     // 冷启动本地缓存异步恢复中：照常渲染（头部日期/时钟立即出现），
     // 但用 bootPending 抑制空态与概览文案，避免闪"请连接手机"/闪错误概览。
     this.bootPending = sync.isCachePending()
     this.refreshHome()
     this.refreshDiagnostics()
     this._refreshTimer = setInterval(() => {
-      // 手指还按在屏幕上时不重建 day：整棵列表 diff + 文本重排会造成一次可感知的掉帧。
-      // 60s 粒度，等抬手后的下一次 tick 再刷没有影响。
-      if (this._touchActive) return
+      if (this._touchActive && Date.now() - (this._touchAt || 0) < 5000) return
       this.refreshHome()
     }, 60000)
   },
   onShow() {
     this.bootPending = sync.isCachePending()
+    this.refreshI18n()
     this.refreshHome()
     this.refreshDiagnostics()
     // onHide 里停掉的 60s 刷新与 5 分钟轮询，回到前台恢复（定时器可能已被清空，重建）
     if (!this._refreshTimer) {
       this._refreshTimer = setInterval(() => {
-        if (this._touchActive) return
+        if (this._touchActive && Date.now() - (this._touchAt || 0) < 5000) return
         this.refreshHome()
       }, 60000)
     }
@@ -445,6 +449,48 @@ export default {
       this.unsubscribeXerr()
       this.unsubscribeXerr = null
     }
+    if (this.unsubscribeLang) {
+      this.unsubscribeLang()
+      this.unsubscribeLang = null
+    }
+  },
+  refreshI18n() {
+    this.ui = {
+      appName: i18n.t('appName'),
+      appStatusTitle: i18n.t('appStatusTitle'),
+      aboutBtn: i18n.t('aboutBtn'),
+      todayBtn: i18n.t('todayBtn'),
+      backBtn: i18n.t('backBtn'),
+      secLanguage: i18n.t('secLanguage'),
+      langLabel: i18n.t('langLabel'),
+      langValue: i18n.t('langValue'),
+      secNotify: i18n.t('secNotify'),
+      notifyLabel: i18n.t('notifyLabel'),
+      secHowTo: i18n.t('secHowTo'),
+      howLine1: i18n.t('howLine1'),
+      howLine2: i18n.t('howLine2'),
+      howLine3: i18n.t('howLine3'),
+      secDevs: i18n.t('secDevs'),
+      roleDev1: i18n.t('roleDev1'),
+      roleDev2: i18n.t('roleDev2'),
+      roleDev3: i18n.t('roleDev3'),
+      secSupport: i18n.t('secSupport'),
+      wechatLabel: i18n.t('wechatLabel'),
+      xferExporting: i18n.t('xferExporting')
+    }
+    if (this.xerrActive) {
+      this.xerrTitle = i18n.t('xerrTitle')
+    }
+  },
+  onTapLang() {
+    i18n.toggleLang(() => {
+      this.refreshI18n()
+      this.refreshHome()
+      this.refreshDiagnostics()
+    })
+    this.refreshI18n()
+    this.refreshHome()
+    this.refreshDiagnostics()
   },
   /**
    * 主动通知开关：点整张卡就切（轨道只有 82x42，指头按不准）。
@@ -482,7 +528,7 @@ export default {
     /* 主动通知开关：状态由 sync 持有，只有关/开两态 */
     this.remindOn = !!s.remindOn
     this.applySwitchCls()
-    this.diagStatus = on ? '手机已连接' : '手机未连接'
+    this.diagStatus = i18n.t(on ? 'diagConnected' : 'diagDisconnected')
     this.diagTime = s.lastAt ? util.formatClock(new Date(s.lastAt)) : '--:--'
     this.diagBg = on ? '/common/st_bg_on.png' : '/common/st_bg_off.png'
     this.diagIcon = on ? '/common/icon_check_hd.png' : '/common/icon_seal_hd.png'
@@ -490,14 +536,10 @@ export default {
     this.diagTimeCls = on ? '' : 'st-amber'
     // 副文案位：连不上时「为什么」比「最后一次更新时间」有用得多
     // （原因来自 connect.diagnosis，见 sync.js diagHint）
-    this.diagLabel = (!on && s.diagHint) ? s.diagHint : '最后一次本地更新时间'
+    this.diagLabel = (!on && s.diagHint) ? s.diagHint : i18n.t('diagLastSync')
   },
   /**
    * 组装首页视图对象（设计稿 336x480）：
-   *   头部  9月30日 / 今天还有 1 节课  +  9:28
-   *   主卡  正在上课 / 快上课了（渐变底 + 图标 + 倒计时）
-   *   分组  下午课程 —— 课程卡片（状态 / 课名 / 时间 / 节次·教室）
-   *   底栏  第6周 周三（‹ › 翻日）
    */
   buildDay(vm, now, viewDate) {
     const isToday = vm.isToday
@@ -519,7 +561,7 @@ export default {
           meta: c.meta,
           status: c.status,
           /* 进行中的课状态行用高亮蓝，其余为半透明白 */
-          statusClass: c.status === '进行中' ? 'card-stat-on' : ''
+          statusClass: c.statusKey === 'ongoing' ? 'card-stat-on' : ''
         })
       }
       groups.push({ label: g.label, courses: items })
@@ -528,9 +570,13 @@ export default {
     // 今天看还剩几节没上完；其它日期看当天共几节
     let summary
     if (isToday) {
-      summary = remain > 0 ? '今天还有 ' + remain + ' 节课' : '今天没有课啦'
+      if (remain === 1) summary = i18n.t('sumTodayLeftOne')
+      else if (remain > 1) summary = i18n.t('sumTodayLeftMany', { n: remain })
+      else summary = i18n.t('sumTodayNone')
     } else {
-      summary = total > 0 ? '这天有 ' + total + ' 节课' : '这天没有课程'
+      if (total === 1) summary = i18n.t('sumDayOne')
+      else if (total > 1) summary = i18n.t('sumDayMany', { n: total })
+      else summary = i18n.t('sumDayNone')
     }
 
     // 主卡：正在上课 → 蓝；进入课前提醒窗口 → 红；其余下节课 → 蓝
@@ -547,16 +593,16 @@ export default {
       nextName = vm.nextCourse.name
       nextCountdown = vm.nextCourse.countdown
       nextMeta = vm.nextCourse.meta
-      if (vm.nextCourse.label === '正在上课') {
-        heroLabel = '正在上课'
+      let isUrgent = false
+      if (vm.nextCourse.isCurrent) {
+        heroLabel = i18n.t('heroInClass')
       } else if (minutesToStart(vm.nextCourse.startTime, now) <= schedule.preClassLeadMinutes()) {
-        // 提前量：手机下发 settings.pre_class_reminder_minutes 时跟随手机，
-        // 否则用 band 端的固定值 15 分钟（见 schedule.preClassLeadMinutes）
-        heroLabel = '快上课了'
+        heroLabel = i18n.t('heroStartingSoon')
+        isUrgent = true
       } else {
-        heroLabel = '下节课'
+        heroLabel = i18n.t('heroNextClass')
       }
-      if (heroLabel === '快上课了') {
+      if (isUrgent) {
         heroBg = HERO_BG_RED
         heroIcon = ICON_MEGAPHONE
         heroCdClass = 'hero-cd-red'
@@ -569,8 +615,6 @@ export default {
 
     const emptyState = vm.emptyState
     const needPhone = emptyState === 'need-phone'
-    // 冷启动缓存恢复中：概览与空态先留空（头部日期/时钟照常渲染），
-    // 避免首帧闪"请连接手机"或闪错误的"今天没有课啦"；settle 通知后正常刷新。
     const pending = !!this.bootPending
     return {
       isToday: isToday,
@@ -578,7 +622,7 @@ export default {
       dateShort: util.formatShortDate(viewDate),
       clockText: util.formatClock(now),
       summary: pending ? '' : summary,
-      barText: (vm.weekText ? vm.weekText + ' ' : '') + util.getWeekday(viewDate),
+      barText: (vm.weekText ? vm.weekText + ' · ' : '') + util.getWeekday(viewDate),
       hasFocus: hasFocus,
       heroBg: heroBg,
       heroIcon: heroIcon,
@@ -591,11 +635,11 @@ export default {
       showEmpty: !pending && !vm.hasCourses,
       showEmptySub: !pending && !vm.hasCourses,
       emptyTitle: needPhone
-        ? '请连接手机'
+        ? i18n.t('emptyNeedPhone')
         : emptyState === 'holiday'
-          ? '今天是假期'
-          : '没有课程啦',
-      emptySub: needPhone ? '打开Nexio课程表发送数据' : '好好休息吧'
+          ? i18n.t('emptyHoliday')
+          : i18n.t('emptyNoClass'),
+      emptySub: needPhone ? i18n.t('emptyNeedPhoneSub') : i18n.t('emptyRestSub')
     }
   },
   refreshHome() {
@@ -629,6 +673,10 @@ export default {
             this.clsEmpty = 'empty empty-wide'
             this.clsAbHead = 'ab-head ab-head-wide'
             this.clsXerr = 'xerr xerr-wide'
+          }
+          if (i18n.applySystemLanguageHint(info && (info.language || info.locale))) {
+            this.refreshI18n()
+            this.refreshHome()
           }
           this.refreshDiagnostics()
         },
@@ -675,11 +723,9 @@ export default {
   onTouchStart(e) {
     const t = e && e.touches && e.touches[0]
     const p = this.touchXY(t)
-    // 左缘起手不切日，留给系统「右滑回桌面」
     this._touchFromEdge = !!(p && p.x <= EDGE_W)
-    // 同一手势只允许触发一次切日（出入场双层都会挂 handler）
     this._gestureSwiped = false
-    // 按住期间抑制 60s 定时刷新（见 onInit 的 setInterval）
+    this._touchAt = Date.now()
     this._touchActive = true
   },
   /** 抬手：恢复定时刷新。没有位移判定需求，只清个标志位 */
@@ -1098,14 +1144,14 @@ export default {
   }
 
   .pill-about {
-    width: 106px;
+    width: 124px;
     background-color: #222222;
   }
 
   /* 「今」跟在「关于」右侧，间距 10px（Vela 无 gap，用 margin 代替）。
      它是条件渲染：回到今天就不存在，于是「关于」被 .actions 居中归位。 */
   .pill-today {
-    width: 92px;
+    width: 104px;
     margin-left: 10px;
     background-color: #1580FF;
   }
@@ -1373,8 +1419,9 @@ export default {
   .st-label {
     position: absolute;
     left: 14px;
+    right: 14px;
     top: 99px;
-    font-size: 22px;
+    font-size: 20px;
     color: rgba(255, 255, 255, 0.75);
     lines: 1;
   }
@@ -1413,7 +1460,7 @@ export default {
 
   .how-l1 {
     width: 100%;
-    font-size: 26px;
+    font-size: 23px;
     font-weight: bold;
     color: rgba(255, 255, 255, 0.75);
     text-align: center;
@@ -1424,7 +1471,7 @@ export default {
   /* 品牌名走首页同款蓝（hero-cd 蓝），字号压住整张卡 */
   .how-l2 {
     width: 100%;
-    font-size: 30px;
+    font-size: 29px;
     font-weight: bold;
     color: #6CAFFF;
     text-align: center;
@@ -1434,7 +1481,7 @@ export default {
 
   .how-l3 {
     width: 100%;
-    font-size: 26px;
+    font-size: 23px;
     font-weight: bold;
     color: rgba(255, 255, 255, 0.75);
     text-align: center;
@@ -1756,14 +1803,34 @@ export default {
     overflow: visible;
   }
 
-  /* 标题「主动通知」：设计稿墨迹 @ (22, 381)，卡片原点 (4, 359) -> 卡内 (18, 22) */
   .sw-label {
     position: absolute;
     left: 18px;
-    top: 15px;
-    font-size: 30px;
+    top: 19px;
+    font-size: 26px;
     font-weight: bold;
     color: #ffffff;
+    lines: 1;
+  }
+
+  .lang-pill {
+    position: absolute;
+    right: 26px;
+    top: 15px;
+    width: 112px;
+    height: 42px;
+    border-radius: 21px;
+    background-color: #3773ff;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .lang-pill-text {
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffffff;
+    text-align: center;
     lines: 1;
   }
 

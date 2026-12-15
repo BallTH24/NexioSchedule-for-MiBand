@@ -2,23 +2,28 @@
  * 通用工具：日期与倒计时文案
  */
 
-const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+import i18n from './i18n'
 
 function pad2(n) {
   return n < 10 ? '0' + n : '' + n
 }
 
 function getWeekday(date) {
-  return WEEKDAYS[date.getDay()]
+  return i18n.getWeekdaysShort()[date.getDay()]
 }
 
 function formatDate(date) {
-  return date.getFullYear() + '年' + (date.getMonth() + 1) + '月' + date.getDate() + '日'
+  const m = i18n.getMonthsShort()[date.getMonth()]
+  const d = date.getDate()
+  const y = date.getFullYear()
+  return i18n.getLang() === 'th' ? d + ' ' + m + ' ' + y : m + ' ' + d + ', ' + y
 }
 
 /** 首页头部用的短日期（设计稿：9月30日） */
 function formatShortDate(date) {
-  return date.getMonth() + 1 + '月' + date.getDate() + '日'
+  const m = i18n.getMonthsShort()[date.getMonth()]
+  const d = date.getDate()
+  return i18n.getLang() === 'th' ? d + ' ' + m : m + ' ' + d
 }
 
 function formatClock(date) {
@@ -61,7 +66,7 @@ function formatCountdown(target, now) {
   const diff = target.getTime() - now.getTime()
   if (diff <= 0) {
     return {
-      text: '已开始',
+      text: i18n.t('cdStarted'),
       ended: true,
       upcoming: false
     }
@@ -70,15 +75,14 @@ function formatCountdown(target, now) {
   const hours = Math.floor(totalMin / 60)
   const mins = totalMin % 60
   let text
-  // 文案对齐设计稿：「还有 3 分钟」
   if (hours > 0 && mins > 0) {
-    text = '还有 ' + hours + ' 小时 ' + mins + ' 分钟'
+    text = i18n.t('cdInHm', { h: hours, m: mins })
   } else if (hours > 0) {
-    text = '还有 ' + hours + ' 小时'
+    text = i18n.t('cdInH', { h: hours })
   } else if (mins > 0) {
-    text = '还有 ' + mins + ' 分钟'
+    text = i18n.t('cdInM', { m: mins })
   } else {
-    text = '马上开始'
+    text = i18n.t('cdStartingNow')
   }
   return {
     text: text,
@@ -94,7 +98,7 @@ function formatRemain(target, now) {
   const diff = target.getTime() - now.getTime()
   if (diff <= 0) {
     return {
-      text: '即将下课',
+      text: i18n.t('remEndingSoon'),
       ended: true,
       upcoming: false
     }
@@ -102,19 +106,47 @@ function formatRemain(target, now) {
   const totalMin = Math.ceil(diff / 60000)
   const hours = Math.floor(totalMin / 60)
   const mins = totalMin % 60
-  let body
+  let text
   if (hours > 0 && mins > 0) {
-    body = hours + ' 小时 ' + mins + ' 分钟'
+    text = i18n.t('remHm', { h: hours, m: mins })
   } else if (hours > 0) {
-    body = hours + ' 小时'
+    text = i18n.t('remH', { h: hours })
   } else {
-    body = totalMin + ' 分钟'
+    text = i18n.t('remM', { m: totalMin })
   }
   return {
-    text: '还有 ' + body,
+    text: text,
     ended: false,
     upcoming: true
   }
+}
+
+/** Real-time mm:ss countdown when within 15 minutes; otherwise standard minutes/hours text. */
+function formatLiveCountdown(target, now, isRemaining) {
+  const diff = target.getTime() - now.getTime()
+  if (diff <= 0) {
+    return isRemaining ? formatRemain(target, now) : formatCountdown(target, now)
+  }
+  if (diff <= 15 * 60000) {
+    const totalSec = Math.max(1, Math.ceil(diff / 1000))
+    const mm = Math.floor(totalSec / 60)
+    const ss = totalSec % 60
+    const key = isRemaining ? 'cdLiveLeft' : 'cdLiveIn'
+    return {
+      text: i18n.t(key, { m: pad2(mm), s: pad2(ss) }),
+      ended: false,
+      upcoming: true,
+      live: true
+    }
+  }
+  return isRemaining ? formatRemain(target, now) : formatCountdown(target, now)
+}
+
+function calcProgressPercent(startMs, endMs, nowMs) {
+  if (!startMs || !endMs || endMs <= startMs) return 0
+  if (nowMs <= startMs) return 0
+  if (nowMs >= endMs) return 100
+  return Math.max(0, Math.min(100, Math.round(((nowMs - startMs) * 100) / (endMs - startMs))))
 }
 
 /**
@@ -127,24 +159,27 @@ function getCourseStatus(course, now, dayDate) {
   const end = parseTimeToday(course.endTime, base)
   if (now.getTime() < start.getTime()) {
     return {
-      status: '未开始',
+      statusKey: 'upcoming',
+      status: i18n.t('statUpcoming'),
       countdown: formatCountdown(start, now)
     }
   }
   if (now.getTime() < end.getTime()) {
     return {
-      status: '进行中',
+      statusKey: 'ongoing',
+      status: i18n.t('statOngoing'),
       countdown: {
-        text: '上课中',
+        text: i18n.t('heroInClass'),
         ended: true,
         upcoming: false
       }
     }
   }
   return {
-    status: '已结束',
+    statusKey: 'ended',
+    status: i18n.t('statEnded'),
     countdown: {
-      text: '已结束',
+      text: i18n.t('statEnded'),
       ended: true,
       upcoming: false
     }
@@ -162,5 +197,7 @@ export default {
   parseTimeToday,
   formatCountdown,
   formatRemain,
+  formatLiveCountdown,
+  calcProgressPercent,
   getCourseStatus
 }

@@ -88,6 +88,7 @@
 import interconnect from '@system.interconnect'
 import storage from '@system.storage'
 import prompt from '@system.prompt'
+import i18n from './i18n'
 import schedule from './schedule'
 import util from './util'
 /*
@@ -99,7 +100,7 @@ import exportFile from './export_file'
 
 const PROTOCOL = 'nexio.schedule'
 /** 向手机端发请求时带的协议版本 */
-const PROTOCOL_VERSION = 4
+const PROTOCOL_VERSION = 4.2
 /** 本地缓存的内部版本号（缓存由本模块写入，格式自保证） */
 const CACHE_VERSION = 0
 /**
@@ -119,7 +120,10 @@ const ACTION = {
    * 回：{ protocol, action:'export', ok, error?, payload?: <v4 整表> }
    * 与 request 相反方向 —— request 是手环要数据，export 是对端要手环的数据。
    */
-  EXPORT: 'export'
+  EXPORT: 'export',
+  CANCEL_CLASS_TODAY: 'cancel_class_today',
+  SNOOZE_REMINDER: 'snooze_reminder',
+  ACTION_ACK: 'action_ack'
 }
 
 /** 手机端包名（interconnect 对端；两端 package 必须一致） */
@@ -194,31 +198,21 @@ let connectNotified = false
 let diagCode = -1
 let diagHint = ''
 let lastDiagAt = 0
-
-/** 诊断码 → 给用户看的一句话（能在手环上直接照做；长度受状态卡一行 22px 限制） */
-const DIAG_HINT = {
-  204: '连接超时，检查配对',
-  1001: '手机端未安装 Nexio',
-  1000: '连接异常，重开 App'
-}
+let langSubscribed = false
 
 function diagHintOf(code) {
   if (code === 0) return ''
-  return DIAG_HINT[code] || (code > 0 ? '连接异常（' + code + '）' : '')
+  if (code === 204) return i18n.t('diag204')
+  if (code === 1001) return i18n.t('diag1001')
+  if (code === 1000) return i18n.t('diag1000')
+  return code > 0 ? i18n.t('diagOther', { code: code }) : ''
 }
 
-/**
- * 通道接通时提示一次「已连接手机」；重复触发（onopen 与 getReadyState 都报告就绪）不重复弹。
- *
- * 只走系统 showToast（居中大提示）。页面内原本还有一套底部自绘 toast，
- * 冷启动时 app.ux 的 init 早于页面挂监听，那一刻走系统 toast；页面监听随后又收到一次，
- * 于是「居中大 + 底部小」两个同时出现。双份提示已删除，此处是唯一出口。
- */
 function notifyConnected() {
   if (connectNotified) return
   connectNotified = true
   try {
-    prompt.showToast({ message: '已连接手机', duration: 2000 })
+    prompt.showToast({ message: i18n.t('toastConnected'), duration: 2000 })
   } catch (e) {
     console.log('[sync] showToast fail', e)
   }
@@ -270,6 +264,7 @@ function diagnose(force) {
         // 错误页正亮着：报错那一刻 diagnosis 往往还没回来（异步 + 3s 超时），
         // 结果到了就把它补进日志，让人看到「连接超时，检查配对」这类原因。
         if (xferError) {
+          xferError.diagCode = code
           xferError.hint = diagHint
           xferError.lines = buildXferLog(xferError)
           emitXferError()
@@ -453,7 +448,7 @@ function normalizePayload(raw) {
   if (action === ACTION.CLEAR) {
     return {
       ok: true,
-      shape: '清空 字段[' + rawFields + ']',
+      shape: 'clear [' + rawFields + ']',
       payload: {
         action: ACTION.CLEAR,
         /* 组包时刻原样保留（0=对端没给），不要在这里用本机时间兜底：
@@ -471,16 +466,14 @@ function normalizePayload(raw) {
     return {
       ok: false,
       error:
-        'v4 整表 required（无 courses 数组；version=' + (parsed.version != null ? parsed.version : '?') +
-        ' 字段[' + rawFields + ']）。旧协议 v1/v2/v3 已不再支持，请升级手机端。',
+        'v4 full payload required (no courses array; version=' + (parsed.version != null ? parsed.version : '?') +
+        ' fields=[' + rawFields + ']). Legacy v1/v2/v3 removed.',
       code: 'no-courses',
       version: version
     }
   }
-  if (version !== PROTOCOL_VERSION && version !== CACHE_VERSION) {
-    // 有 courses 但仍提示版本异常：仍按整表解析（结构自描述），只是留个诊断记录。
-    // CACHE_VERSION 是本模块写缓存时标记的内部版本，不是异常。
-    console.log('[sync] unexpected version ' + version + '，按 v4 整表结构解析')
+  if (version !== 4 && version !== 4.1 && version !== 4.2 && version !== PROTOCOL_VERSION && version !== CACHE_VERSION) {
+    console.log('[sync] unexpected version ' + version + ', parsing as v4 full schedule')
   }
 
   const st = isPlainObject(parsed.settings) ? parsed.settings : {}
@@ -488,15 +481,15 @@ function normalizePayload(raw) {
   return {
     ok: true,
     shape:
-      '整表 字段[' +
+      'full [' +
       rawFields +
-      '] 课' +
+      '] courses=' +
       parsed.courses.length +
-      ' 周' +
+      ' wk=' +
       (st.current_week != null ? st.current_week : '?') +
       '/' +
       (st.total_weeks != null ? st.total_weeks : '?') +
-      ' 假' +
+      ' holidays=' +
       holidayList.length,
     payload: {
       action: action,
@@ -560,24 +553,23 @@ function weekAtOf(payload) {
 function publishToModule(payload) {
   if (!payload || payload.action === ACTION.CLEAR) {
     exportFile.removeExports(function (r) {
-      console.log('[sync] 清空后删除导出文件: ' + (r.err || 'ok'))
+      console.log('[sync] exports removed after clear: ' + (r.err || 'ok'))
     })
     return
   }
   try {
     exportFile.writeSchedule(JSON.stringify(compactForCache(payload)), function (r) {
       if (r.ok) {
-        console.log('[sync] 已导出整表: ' + (r.path || '(节流)') + ' ' + r.len + 'B')
+        console.log('[sync] exported schedule: ' + (r.path || '(throttled)') + ' ' + r.len + 'B')
       } else {
-        console.log('[sync] 导出整表失败: ' + r.err)
+        console.log('[sync] export schedule failed: ' + r.err)
       }
       lastExport = r
       notify()
     })
   } catch (e) {
-    console.log('[sync] 导出整表异常: ' + e)
+    console.log('[sync] export schedule error: ' + e)
   }
-  /* 课表变了：开关开着就顺手把「今天剩余的课」摘要重写一遍 */
   writeRemindSummary(false)
 }
 
@@ -629,7 +621,7 @@ function buildSummaryJson() {
   try {
     list = schedule.getTodayCourses(now) || []
   } catch (e) {
-    return { ok: false, json: '', count: 0, lead: 0, firstAt: 0, firstName: '', err: '取今日课程失败' }
+    return { ok: false, json: '', count: 0, lead: 0, firstAt: 0, firstName: '', err: 'failed to read today courses' }
   }
   let lead = 15
   try {
@@ -670,35 +662,30 @@ function writeRemindSummary(force) {
   if (!remindOn && !force) return
   const built = buildSummaryJson()
   if (!built.ok) {
-    console.log('[sync] 摘要生成失败: ' + (built.err || ''))
+    console.log('[sync] summary build failed: ' + (built.err || ''))
     notify()
     return
   }
   if (!force && built.json === lastSummarySig) return
   lastSummarySig = built.json
-  const line = built.count + ' 节' + (built.firstAt > 0
-    ? ' · 首节 ' + util.formatClock(new Date(built.firstAt)) + ' ' + built.firstName
-    : '') + ' · 提前 ' + built.lead + ' 分'
+  const line = built.count + ' classes' + (built.firstAt > 0
+    ? ' | first ' + util.formatClock(new Date(built.firstAt)) + ' ' + built.firstName
+    : '') + ' | lead ' + built.lead + 'm'
   try {
     exportFile.writeSummary(built.json, function (r) {
       const okN = (r.okPaths || []).length
-      /*
-       * 与 212 工程（Band 11）一致：把**完整 URI** 打出来，而不是短标签。
-       * 排查时能一眼看出「写到了哪个分区 / 哪条路径成功哪个失败」，
-       * 这正是模块那边读不到文件时最需要的信息。
-       */
       let detail = line
       if (r.ok) {
-        detail += '\n写成功: ' + (r.okPaths || []).join(' , ')
+        detail += '\nwrite ok: ' + (r.okPaths || []).join(' , ')
       } else {
-        detail += '\n写失败: ' + (r.err || '') + ' [' + (r.failShort || []).join(',') + ']'
+        detail += '\nwrite fail: ' + (r.err || '') + ' [' + (r.failShort || []).join(',') + ']'
       }
-      if (!r.ok) console.log('[sync] 摘要写入失败 ' + r.err + ' 路径=' + (r.failPaths || []).join(','))
-      else console.log('[sync] 摘要写入成功 ' + okN + ' 处: ' + (r.okPaths || []).join(','))
+      if (!r.ok) console.log('[sync] summary write failed ' + r.err + ' paths=' + (r.failPaths || []).join(','))
+      else console.log('[sync] summary written ' + okN + ' paths: ' + (r.okPaths || []).join(','))
       notify()
     }, true)
   } catch (e) {
-    console.log('[sync] 摘要写入异常: ' + e)
+    console.log('[sync] summary write error: ' + e)
     notify()
   }
 }
@@ -974,45 +961,42 @@ function xferClock() {
   return hh + ':' + mm
 }
 
-/** 失败码 → 一行原因（22px 下一行约 12 个汉字，都得短） */
-const XFER_REASON = {
-  json: '收到的不是合法 JSON',
-  empty: '收到一个空包',
-  protocol: '协议标记对不上',
-  'no-courses': '缺少 courses 数组',
-  request: '手机端一直没有回应'
+function xferReasonOf(code) {
+  if (code === 'json') return i18n.t('xerrReasonJson')
+  if (code === 'empty') return i18n.t('xerrReasonEmpty')
+  if (code === 'protocol') return i18n.t('xerrReasonProto')
+  if (code === 'no-courses') return i18n.t('xerrReasonNoCourses')
+  if (code === 'request') return i18n.t('xerrReasonRequest')
+  return ''
 }
 
-/** 失败码 → 该怎么办（能照做的一句话） */
-const XFER_ADVICE = {
-  json: '重开 Nexio 再推送一次',
-  empty: '重开 Nexio 再推送一次',
-  protocol: '两端协议不一致，同步升级',
-  'no-courses': '手机端太旧，请升级 Nexio',
-  request: '检查蓝牙配对，重开 Nexio'
+function xferAdviceOf(code) {
+  if (code === 'json' || code === 'empty') return i18n.t('xerrAdviceReopen')
+  if (code === 'protocol') return i18n.t('xerrAdviceProto')
+  if (code === 'no-courses') return i18n.t('xerrAdviceOld')
+  if (code === 'request') return i18n.t('xerrAdviceRequest')
+  return ''
 }
 
-/**
- * 组装日志行。设计稿那块区域只有 5 行高，所以顺序是
- * 「时间+哪一步」→「原因」→「手机端版本」→「通道诊断」→「怎么办」。
- */
 function buildXferLog(info) {
   const lines = []
-  const head = info && info.phase === ACTION.REQUEST ? '传输超时' : '推送数据异常'
-  lines.push(xferClock() + ' ' + head)
+  const head = i18n.t(info && info.phase === ACTION.REQUEST ? 'xerrHeadTimeout' : 'xerrHeadPush')
+  const ts = (info && info.timeStr) || xferClock()
+  lines.push(ts + ' ' + head)
   const code = (info && info.code) || ''
-  if (XFER_REASON[code]) lines.push(XFER_REASON[code])
-  /* 版本只在「拿到了但用不了」时有意义：让用户一眼看出手机端是哪一版 */
-  if (info && info.version) lines.push('手机端协议 v' + info.version)
-  if (info && info.hint) lines.push(info.hint)
-  if (XFER_ADVICE[code]) lines.push(XFER_ADVICE[code])
+  const reason = xferReasonOf(code)
+  if (reason) lines.push(reason)
+  if (info && info.version) lines.push(i18n.t('xerrProtoVer', { v: info.version }))
+  const hint = info && info.diagCode != null ? diagHintOf(info.diagCode) : ((info && info.hint) || '')
+  if (hint) lines.push(hint)
+  const advice = xferAdviceOf(code)
+  if (advice) lines.push(advice)
   return lines.slice(0, XFER_LOG_MAX)
 }
 
-/** 给页面的状态快照（emit 与订阅回放必须同一形态，否则「先亮后订阅」会拿到半截数据） */
 function xferErrorState() {
   return xferError
-    ? { active: true, title: '传输出错', lines: xferError.lines, code: xferError.code, phase: xferError.phase }
+    ? { active: true, title: i18n.t('xerrTitle'), lines: buildXferLog(xferError), code: xferError.code, phase: xferError.phase }
     : { active: false, title: '', lines: [], code: '', phase: '' }
 }
 
@@ -1027,23 +1011,23 @@ function emitXferError() {
   }
 }
 
-/**
- * 报一次传输失败并让页面盖出错误页。
- * @param {{phase:string, code:string, version?:number, hint?:string}} info
- */
 function reportXferError(info) {
   const phase = (info && info.phase) || 'push'
   const code = (info && info.code) || ''
   const key = phase + '|' + code
   if (xferErrMuted === key) return
-  xferError = {
+  const timeStr = xferClock()
+  const entry = {
     key: key,
     phase: phase,
     code: code,
     version: (info && info.version) || 0,
     hint: (info && info.hint) || '',
-    lines: buildXferLog({ phase: phase, code: code, version: info && info.version, hint: info && info.hint })
+    diagCode: info && info.diagCode != null ? info.diagCode : diagCode,
+    timeStr: timeStr
   }
+  entry.lines = buildXferLog(entry)
+  xferError = entry
   console.log('[sync] xfer error: ' + xferError.lines.join(' / '))
   emitXferError()
 }
@@ -1136,7 +1120,7 @@ function handleExportRequest() {
   if (!body.ok) return { ok: false, error: body.error }
   const pc = (body.payload.courses || []).length
   const ph = (body.payload.holidays || []).length
-  return { ok: true, shape: '导出整表 课' + pc + ' 假' + ph }
+  return { ok: true, shape: 'export full courses=' + pc + ' holidays=' + ph }
 }
 
 /**
@@ -1145,11 +1129,13 @@ function handleExportRequest() {
  * @returns {{ok:boolean, error?:string, shape?:string}}
  */
 function handlePhoneMessage(raw) {
-  // 导出请求不是课表数据，先分流：直接丢给 normalizePayload 会被判成
-  // 「v4 整表 required（无 courses 数组）」拒掉，对端就只能干等超时
+  // 导出请求与双向操作回执优先分流，避免丢进 normalizePayload 触发误报错误页
   const probe = parseMessage(raw)
   if (probe && probe.action === ACTION.EXPORT) {
     return handleExportRequest()
+  }
+  if (probe && probe.action === ACTION.ACTION_ACK) {
+    return handleActionAck(probe)
   }
   const result = normalizePayload(raw)
   if (!result.ok) {
@@ -1272,7 +1258,7 @@ function scheduleRetry() {
       return
     }
     if (retryCount >= MAX_RETRY) {
-      console.log('[sync] retry give up, 手机端没回应')
+      console.log('[sync] retry give up, peer did not respond')
       retryCount = 0
       // 重试用尽仍没数据：问一次通道为什么不通，把原因留给状态卡
       diagnose(true)
@@ -1307,6 +1293,79 @@ function ensureFresh(reason) {
   return false
 }
 
+function handleActionAck(ack) {
+  const ok = !!ack.ok
+  const target = ack.targetAction || ''
+  let msg = ''
+  if (ok) {
+    if (target === ACTION.SNOOZE_REMINDER) msg = i18n.t('toastSnoozeSent')
+    else if (target === ACTION.CANCEL_CLASS_TODAY) msg = i18n.t('toastSkipSent')
+  } else {
+    msg = i18n.t('toastActionFail', { msg: ack.detail || 'error' })
+  }
+  if (msg) {
+    try {
+      prompt.showToast({ message: msg, duration: 2200 })
+    } catch (e) {
+      console.log('[sync] ack toast fail', e)
+    }
+  }
+  return { ok: ok, shape: 'action_ack:' + target }
+}
+
+function sendQuickAction(actionName, payload) {
+  if (!connect || !ready) {
+    try {
+      prompt.showToast({ message: i18n.t('toastNeedPhoneAction'), duration: 2000 })
+    } catch (e) {
+      // ignore
+    }
+    return { ok: false, error: 'not_connected' }
+  }
+  const reqId = 'w-' + Date.now()
+  const body = Object.assign({
+    protocol: PROTOCOL,
+    version: PROTOCOL_VERSION,
+    action: actionName,
+    reqId: reqId
+  }, payload || {})
+  try {
+    connect.send({
+      data: body,
+      success: function () {
+        console.log('[sync] quick action sent: ' + actionName + ' ' + reqId)
+      },
+      fail: function (data, code) {
+        console.log('[sync] quick action fail: ' + actionName + ' ' + code)
+        try {
+          prompt.showToast({ message: i18n.t('toastActionFail', { msg: String(code || 'send') }), duration: 2000 })
+        } catch (e) {
+          // ignore
+        }
+      }
+    })
+    return { ok: true, reqId: reqId }
+  } catch (e) {
+    return { ok: false, error: String(e) }
+  }
+}
+
+function sendCancelClassToday(courseId, courseName, dateStr) {
+  return sendQuickAction(ACTION.CANCEL_CLASS_TODAY, {
+    courseId: courseId || '',
+    courseName: courseName || '',
+    date: dateStr || ''
+  })
+}
+
+function sendSnoozeReminder(courseId, courseName, minutes) {
+  return sendQuickAction(ACTION.SNOOZE_REMINDER, {
+    courseId: courseId || '',
+    courseName: courseName || '',
+    minutes: minutes || 10
+  })
+}
+
 /**
  * 启动同步通道：先恢复本地缓存，再监听手机消息
  * 有缓存时即使手机不在身边，页面也能显示上次同步的课表。
@@ -1315,7 +1374,15 @@ function init() {
   // 幂等：app.ux 与页面 onInit 都会调 init()。已经起来过就直接返回，
   // 否则会重复读一遍 storage、重复 notify（首屏多一次无谓的整页重渲染）。
   if (connect) return
-  /* 课前提醒开关：读回持久化状态（跨启动保留）；读到「开」会补写一次摘要 */
+  i18n.loadSavedLang()
+  if (!langSubscribed) {
+    langSubscribed = true
+    i18n.onLangChange(function () {
+      diagHint = diagHintOf(diagCode)
+      if (xferError) emitXferError()
+      notify()
+    })
+  }
   loadRemindSwitch()
   // 缓存必须先读：冷启动时不依赖任何连接状态
   cachePending = true
@@ -1352,9 +1419,9 @@ function init() {
              */
             exportFile.exportFromCache(function (r) {
               if (r.ok) {
-                console.log('[sync] 冷启动补写导出文件: ' + (r.path || '(节流)'))
+                console.log('[sync] cold-start export ok: ' + (r.path || '(throttled)'))
               } else {
-                console.log('[sync] 冷启动补写失败: ' + r.err)
+                console.log('[sync] cold-start export fail: ' + r.err)
               }
               lastExport = r
             }, true)
@@ -1498,8 +1565,7 @@ function getStatus() {
     lastAt: lastAt,
     /** 通道诊断码（0 正常 / 204 超时 / 1001 手机端未装 / 1000 其它 / -1 未诊断） */
     diagCode: diagCode,
-    /** 诊断码对应的一句话，未连接时展示在状态卡上 */
-    diagHint: diagHint,
+    diagHint: diagHintOf(diagCode),
     /** 整表是否完整（有课表 + 学期起始日），可渲染学期内任意一天 */
     hasFull: schedule.hasFullSemester(),
     /** 是否持有可导出的整表（对端发 action=export 时能给东西） */
@@ -1519,7 +1585,7 @@ function getStatus() {
     /** 最近一次写成功的目录（关于页诊断用） */
     writeDir: exportFile.getWriteDir ? exportFile.getWriteDir() : '',
     /** 失败页上的日志行（已是可以直接展示的短句） */
-    xferErrorLines: xferError ? xferError.lines : []
+    xferErrorLines: xferError ? buildXferLog(xferError) : []
   }
 }
 
@@ -1546,6 +1612,8 @@ export default {
   onExportState: onExportState,
   onXferError: onXferError,
   dismissXferError: dismissXferError,
+  sendCancelClassToday: sendCancelClassToday,
+  sendSnoozeReminder: sendSnoozeReminder,
   getStatus: getStatus,
   isCachePending: function () { return cachePending }
 }

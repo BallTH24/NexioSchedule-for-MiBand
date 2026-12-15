@@ -6,12 +6,21 @@
  * 旧版按周分桶（v1/v2）与按日期直推（v3）路径已移除，见 sync.js 顶部说明。
  */
 
-const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+import i18n from './i18n'
+
+const WEEKDAYS = i18n.MESSAGES.en.weekdaysShort
 
 const SECTION_META = {
-  morning: { key: 'morning', label: '上午课程' },
-  afternoon: { key: 'afternoon', label: '下午课程' },
-  evening: { key: 'evening', label: '晚上课程' }
+  morning: { key: 'morning', label: 'Morning' },
+  afternoon: { key: 'afternoon', label: 'Afternoon' },
+  evening: { key: 'evening', label: 'Evening' }
+}
+
+function sectionLabel(key) {
+  if (key === 'morning') return i18n.t('secMorning')
+  if (key === 'afternoon') return i18n.t('secAfternoon')
+  if (key === 'evening') return i18n.t('secEvening')
+  return ''
 }
 
 const SECTION_ORDER = ['morning', 'afternoon', 'evening']
@@ -361,7 +370,9 @@ function normalizeFullCourse(raw, index) {
   return {
     id: raw.id != null ? String(raw.id) : 'f' + day + '-' + index,
     name: name,
+    shortName: raw.shortName || '',
     location: raw.location || raw.classroom || '',
+    shortLocation: raw.shortLocation || '',
     teacher: raw.teacher || '',
     day: day,
     startSection: toInt(raw.startSection, 0),
@@ -484,11 +495,11 @@ function hasFullSemester() {
 
 function weekTextFor(date, realNow) {
   const computed = weekForDate(date)
-  if (computed > 0) return '第' + computed + '周'
+  if (computed > 0) return i18n.t('weekTag', { n: computed })
   const week = activeWeek()
   if (week <= 0) return ''
   // 无法按日期推算周次时，只有「当前这一周」能确认周数，其它日期不乱标
-  if (mondayKey(date) === mondayKey(realNow || new Date())) return '第' + week + '周'
+  if (mondayKey(date) === mondayKey(realNow || new Date())) return i18n.t('weekTag', { n: week })
   return ''
 }
 
@@ -591,8 +602,8 @@ function fullSectionText(c) {
   if (c.isCustomTime) return ''
   if (c.startSection <= 0 && c.endSection <= 0) return ''
   return c.startSection === c.endSection
-    ? '第' + c.startSection + '节'
-    : '第' + c.startSection + '-' + c.endSection + '节'
+    ? i18n.t('periodSingle', { s: c.startSection })
+    : i18n.t('periodRange', { s: c.startSection, e: c.endSection })
 }
 
 /** 整表模式下某天的展示课程（周次按手机给的值过滤；手机没给周次就不过滤） */
@@ -609,7 +620,9 @@ function fullCoursesForDay(day, week) {
     out.push({
       id: c.id,
       name: c.name,
+      shortName: c.shortName || c.name,
       location: c.location,
+      shortLocation: c.shortLocation || c.location,
       teacher: c.teacher,
       startTime: t.startTime,
       endTime: t.endTime,
@@ -685,7 +698,9 @@ function getTodayCourses(date) {
       out.push({
         id: c.id,
         name: c.name,
+        shortName: c.shortName || c.name,
         location: c.location,
+        shortLocation: c.shortLocation || c.location,
         teacher: c.teacher,
         startTime: t.startTime,
         endTime: t.endTime,
@@ -729,7 +744,7 @@ function groupBySection(courses) {
     if (buckets[key].length > 0) {
       groups.push({
         key: key,
-        label: SECTION_META[key].label,
+        label: sectionLabel(key),
         courses: buckets[key]
       })
     }
@@ -776,7 +791,7 @@ function parseCourseTime(timeStr, baseDate) {
 }
 
 function getWeekdayName(date) {
-  return WEEKDAYS[date.getDay()]
+  return i18n.getWeekdaysShort()[date.getDay()]
 }
 
 /**
@@ -792,6 +807,15 @@ function buildHomeViewModel(viewDate, util, realNow) {
   const groups = groupBySection(courses)
   const current = isToday ? getCurrentCourse(courses, now, date) : null
   const next = isToday ? getNextCourse(courses, now, date) : null
+  let prevEnded = null
+  if (isToday && !current && next) {
+    const nowMs = now.getTime()
+    for (let i = 0; i < courses.length; i++) {
+      const c = courses[i]
+      const endDt = parseCourseTime(c.endTime, date)
+      if (endDt.getTime() <= nowMs) prevEnded = c
+    }
+  }
 
   const sectionViews = []
   for (let i = 0; i < groups.length; i++) {
@@ -803,10 +827,13 @@ function buildHomeViewModel(viewDate, util, realNow) {
       items.push({
         id: c.id,
         name: c.name,
+        shortName: c.shortName || c.name,
         timeText: c.startTime + ' - ' + c.endTime,
         startTime: c.startTime,
         endTime: c.endTime,
         meta: buildMeta(c),
+        shortMeta: buildShortMeta(c),
+        statusKey: statusInfo.statusKey,
         status: statusInfo.status,
         countdown: statusInfo.countdown.text,
         section: c.section
@@ -825,19 +852,47 @@ function buildHomeViewModel(viewDate, util, realNow) {
   if (focus) {
     const isCurrent = !!current
     const base = date
-    const target = isCurrent
-      ? parseCourseTime(focus.endTime, base)
-      : parseCourseTime(focus.startTime, base)
-    const cd = isCurrent ? util.formatRemain(target, now) : util.formatCountdown(target, now)
+    const startDt = parseCourseTime(focus.startTime, base)
+    const endDt = parseCourseTime(focus.endTime, base)
+    const target = isCurrent ? endDt : startDt
+    const cd = util.formatLiveCountdown
+      ? util.formatLiveCountdown(target, now, isCurrent)
+      : (isCurrent ? util.formatRemain(target, now) : util.formatCountdown(target, now))
+    const nowMs = now.getTime()
+    let progressPercent = 0
+    let progressKind = 'none'
+    const isBreak = !isCurrent && !!prevEnded
+    if (isCurrent) {
+      progressKind = 'class'
+      progressPercent = util.calcProgressPercent ? util.calcProgressPercent(startDt.getTime(), endDt.getTime(), nowMs) : 0
+    } else if (isBreak) {
+      progressKind = 'break'
+      const prevEndDt = parseCourseTime(prevEnded.endTime, base)
+      progressPercent = util.calcProgressPercent ? util.calcProgressPercent(prevEndDt.getTime(), startDt.getTime(), nowMs) : 0
+    } else {
+      const leadMs = Math.max(preClassLeadMinutes(), 30) * 60000
+      const winStart = startDt.getTime() - leadMs
+      if (nowMs >= winStart && nowMs <= startDt.getTime()) {
+        progressKind = 'pre'
+        progressPercent = util.calcProgressPercent ? util.calcProgressPercent(winStart, startDt.getTime(), nowMs) : 0
+      }
+    }
     nextView = {
       id: focus.id,
       name: focus.name,
-      label: isCurrent ? '正在上课' : '下节课',
+      shortName: focus.shortName || focus.name,
+      isCurrent: isCurrent,
+      isBreak: isBreak,
+      label: i18n.t(isCurrent ? 'heroInClass' : (isBreak ? 'heroBreakNext' : 'heroNextClass')),
       timeText: focus.startTime + ' - ' + focus.endTime,
       startTime: focus.startTime,
       endTime: focus.endTime,
       meta: buildMeta(focus),
-      countdown: cd.text
+      shortMeta: buildShortMeta(focus),
+      countdown: cd.text,
+      isLiveTick: !!cd.live,
+      progressPercent: progressPercent,
+      progressKind: progressKind
     }
   }
 
@@ -876,6 +931,15 @@ function buildMeta(course) {
   const parts = []
   if (course.periods) parts.push(course.periods)
   if (course.location) parts.push(course.location)
+  if (course.teacher) parts.push(course.teacher)
+  return parts.join(' | ')
+}
+
+function buildShortMeta(course) {
+  const parts = []
+  if (course.periods) parts.push(course.periods)
+  const loc = course.shortLocation || course.location
+  if (loc) parts.push(loc)
   if (course.teacher) parts.push(course.teacher)
   return parts.join(' | ')
 }

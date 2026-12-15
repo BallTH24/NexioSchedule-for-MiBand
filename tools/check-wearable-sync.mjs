@@ -24,12 +24,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 /** 本工程源码目录 */
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/common')
+const SRC_ROUND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../watch-round/src/common')
 /** 临时工作目录放系统临时区，避免污染仓库 */
 const WORKROOT = path.join(os.tmpdir(), 'nexio-watch-check')
 /** 可选：真实课表 JSON（命令行参数或环境变量） */
 const REAL = process.argv[2] || process.env.NEXIO_REAL_SCHEDULE || ''
 
-const PROJECTS = [{ tag: 'watch', src: SRC }]
+const PROJECTS = [
+  { tag: 'watch-pro', src: SRC },
+  { tag: 'watch-round', src: SRC_ROUND }
+]
 
 let failures = 0
 function check(label, ok, detail) {
@@ -212,11 +216,11 @@ async function loadProject(src) {
     .replace(/from '@system\.storage'/g, "from './__stub-storage.js'")
     .replace(/from '@system\.prompt'/g, "from './__stub-prompt.js'")
     .replace(/from '\.\/([A-Za-z0-9_-]+)'/g, "from './$1.js'")
-  for (const f of ['schedule.js', 'util.js', 'sync.js']) {
+  for (const f of ['i18n.js', 'export_file.js', 'schedule.js', 'util.js', 'sync.js']) {
     fs.writeFileSync(path.join(dir, f), rewrite(fs.readFileSync(path.join(src, f), 'utf8')))
   }
   const load = async (f) => (await import(pathToFileURL(path.join(dir, f)).href)).default
-  return { dir, schedule: await load('schedule.js'), util: await load('util.js'), sync: await load('sync.js') }
+  return { dir, i18n: await load('i18n.js'), schedule: await load('schedule.js'), util: await load('util.js'), sync: await load('sync.js') }
 }
 
 const courseNames = (vm) => vm.groups.reduce((a, g) => a.concat(g.courses.map((c) => c.name)), [])
@@ -263,9 +267,9 @@ for (const p of PROJECTS) {
       got.join(',') === c.names.join(',') && secs.join(',') === c.section.join(','),
       `课程=[${got.join(', ')}] 时段=[${secs.join(', ')}] ${vm.weekText}`)
   }
-  check('周次标注按日期推算（09-14=第2周，11-12=第10周）',
-    view(full.schedule, full.util, '2026-09-14').weekText === '第2周' &&
-      view(full.schedule, full.util, '2026-11-12').weekText === '第10周',
+  check('周次标注按日期推算（09-14=Wk 2，11-12=Wk 10）',
+    view(full.schedule, full.util, '2026-09-14').weekText === 'Wk 2' &&
+      view(full.schedule, full.util, '2026-11-12').weekText === 'Wk 10',
     `09-14=${view(full.schedule, full.util, '2026-09-14').weekText} 11-12=${view(full.schedule, full.util, '2026-11-12').weekText}`)
 
   // 自定义时间优先于节次表
@@ -472,15 +476,15 @@ for (const p of PROJECTS) {
     diag.sync.init()
     await new Promise((r) => setTimeout(r, 30))
     const st = diag.sync.getStatus()
-    check('诊断码 1001 → 状态卡文案「手机端未安装 Nexio」',
-      st.diagCode === 1001 && st.diagHint === '手机端未安装 Nexio',
+    check('诊断码 1001 → 状态卡文案「Nexio app not installed」',
+      st.diagCode === 1001 && st.diagHint === 'Nexio app not installed',
       `diagCode=${st.diagCode} diagHint="${st.diagHint}"`)
 
     globalThis.__diagCode = 204
     diag.sync.diagnose(true)
     const st2 = diag.sync.getStatus()
-    check('诊断码 204 → 状态卡文案「连接超时，检查配对」',
-      st2.diagCode === 204 && st2.diagHint === '连接超时，检查配对',
+    check('诊断码 204 → 状态卡文案「Timeout, check pairing」',
+      st2.diagCode === 204 && st2.diagHint === 'Timeout, check pairing',
       `diagCode=${st2.diagCode} diagHint="${st2.diagHint}"`)
 
     globalThis.__diagCode = 0
@@ -658,13 +662,13 @@ for (const p of PROJECTS) {
     // 1) 坏 JSON：手机推过来的东西根本不是 JSON
     const rBad = err.sync.handlePhoneMessage('{"protocol": "nexio.schedule", ')
     const lBad = states[states.length - 1]
-    check('收到坏 JSON → 盖出「传输出错」页',
-      rBad.ok === false && lBad.a === true && lBad.t === '传输出错', JSON.stringify(lBad))
+    check('收到坏 JSON → 盖出「Sync Error」页',
+      rBad.ok === false && lBad.a === true && lBad.t === 'Sync Error', JSON.stringify(lBad))
     check('日志首行 = 时间 + 哪一步失败',
-      /^\d\d:\d\d 推送数据异常$/.test(lBad.lines[0] || ''), JSON.stringify(lBad.lines))
+      /^\d\d:\d\d Invalid push data$/.test(lBad.lines[0] || ''), JSON.stringify(lBad.lines))
     check('日志写明原因与该怎么办',
-      lBad.lines.join('|').indexOf('收到的不是合法 JSON') >= 0 &&
-        lBad.lines.join('|').indexOf('重开 Nexio') >= 0, JSON.stringify(lBad.lines))
+      lBad.lines.join('|').indexOf('Invalid JSON received') >= 0 &&
+        lBad.lines.join('|').indexOf('Reopen Nexio') >= 0, JSON.stringify(lBad.lines))
     check('日志不超过 5 行（设计稿日志区只有 123px）',
       lBad.lines.length <= 5, '行数=' + lBad.lines.length)
     check('getStatus().xferError 同步为 true（便于状态卡/排查读）',
@@ -675,10 +679,10 @@ for (const p of PROJECTS) {
     const lOld = states[states.length - 1]
     check('旧协议（v3 无 courses 数组）→ 日志指出缺字段并带手机端版本',
       rOld.ok === false && lOld.a === true &&
-        lOld.lines.join('|').indexOf('缺少 courses 数组') >= 0 &&
-        lOld.lines.join('|').indexOf('手机端协议 v3') >= 0, JSON.stringify(lOld.lines))
+        lOld.lines.join('|').indexOf('Missing courses list') >= 0 &&
+        lOld.lines.join('|').indexOf('Phone protocol v3') >= 0, JSON.stringify(lOld.lines))
     check('旧协议 → 建议升级手机端 Nexio',
-      lOld.lines.join('|').indexOf('升级 Nexio') >= 0, JSON.stringify(lOld.lines))
+      lOld.lines.join('|').indexOf('update Nexio') >= 0, JSON.stringify(lOld.lines))
 
     // 3) 传输成功：错误页自己收掉，不用用户点
     err.sync.handlePhoneMessage(payloadFull())
@@ -718,6 +722,163 @@ for (const p of PROJECTS) {
     check('没连上手机（诊断 204）不弹传输失败页',
       seen.length > 0 && seen.every((a) => a === false), JSON.stringify(seen))
     globalThis.__diagCode = 0
+  }
+
+  // ---- 15. Bilingual EN/TH i18n parity & runtime switching ----
+  {
+    globalThis.__store = {}
+    globalThis.__diagCode = 0
+    const loc = await loadProject(p.src)
+    const enKeys = Object.keys(loc.i18n.MESSAGES.en).sort()
+    const thKeys = Object.keys(loc.i18n.MESSAGES.th).sort()
+    const missingInTh = enKeys.filter((k) => !Object.prototype.hasOwnProperty.call(loc.i18n.MESSAGES.th, k))
+    const missingInEn = thKeys.filter((k) => !Object.prototype.hasOwnProperty.call(loc.i18n.MESSAGES.en, k))
+    const emptyVals = enKeys.filter((k) => {
+      const ve = loc.i18n.MESSAGES.en[k]
+      const vt = loc.i18n.MESSAGES.th[k]
+      if (Array.isArray(ve) || Array.isArray(vt)) return !Array.isArray(ve) || !Array.isArray(vt) || ve.length !== vt.length
+      return !String(ve || '').trim() || !String(vt || '').trim()
+    })
+    check('EN/TH 100% key parity & non-empty translations',
+      missingInTh.length === 0 && missingInEn.length === 0 && emptyVals.length === 0,
+      `missingTh=[${missingInTh.join(',')}] missingEn=[${missingInEn.join(',')}] empty=[${emptyVals.join(',')}]`)
+
+    loc.sync.init()
+    await new Promise((r) => setTimeout(r, 30))
+    loc.sync.handlePhoneMessage(payloadFull())
+    loc.i18n.setLang('th', true)
+    check('setLang("th") persists to @system.storage',
+      globalThis.__store[loc.i18n.LANG_KEY] === 'th',
+      String(globalThis.__store[loc.i18n.LANG_KEY]))
+
+    const vmTh = view(loc.schedule, loc.util, '2026-09-14')
+    check('TH weekText = สัปดาห์ 2 & section = คาบเช้า & status = จบแล้ว',
+      vmTh.weekText === 'สัปดาห์ 2' &&
+        vmTh.groups[0].label === 'คาบเช้า' &&
+        vmTh.groups[0].courses[0].status === 'จบแล้ว',
+      `week="${vmTh.weekText}" sec="${vmTh.groups[0].label}" status="${vmTh.groups[0].courses[0].status}"`)
+
+    const cdTh = loc.util.formatCountdown(new Date(2026, 8, 14, 9, 30), new Date(2026, 8, 14, 8, 0))
+    const remTh = loc.util.formatRemain(new Date(2026, 8, 14, 8, 30), new Date(2026, 8, 14, 8, 0))
+    check('TH countdown & remain formatting',
+      cdTh.text === 'อีก 1 ชม. 30 น.' && remTh.text === 'เหลือ 30 นาที',
+      `cd="${cdTh.text}" rem="${remTh.text}"`)
+
+    globalThis.__diagCode = 1001
+    loc.sync.diagnose(true)
+    const thHint1001 = loc.sync.getStatus().diagHint
+    globalThis.__diagCode = 204
+    loc.sync.diagnose(true)
+    const thHint204 = loc.sync.getStatus().diagHint
+    check('TH diagHint translates 1001 & 204',
+      thHint1001 === 'ยังไม่ติดตั้งแอป Nexio' && thHint204 === 'หมดเวลา ตรวจการจับคู่',
+      `1001="${thHint1001}" 204="${thHint204}"`)
+    globalThis.__diagCode = 0
+
+    let latestXerr = null
+    const offXerr = loc.sync.onXferError((st) => { latestXerr = st })
+    loc.sync.handlePhoneMessage('{bad json')
+    check('TH xferError title & log lines',
+      !!latestXerr && latestXerr.active === true && latestXerr.title === 'ซิงก์ข้อมูลผิดพลาด' &&
+        latestXerr.lines.join('|').indexOf('ข้อมูลไม่ใช่ JSON ที่ถูกต้อง') >= 0,
+      JSON.stringify(latestXerr))
+    offXerr()
+
+    const restored = await loadProject(p.src)
+    let loadedLang = ''
+    restored.i18n.loadSavedLang((l) => { loadedLang = l })
+    check('loadSavedLang() restores persisted "th"',
+      loadedLang === 'th' && restored.i18n.getLang() === 'th',
+      `loadedLang="${loadedLang}"`)
+
+    loc.i18n.setLang('en', true)
+    const vmEn = view(loc.schedule, loc.util, '2026-09-14')
+    globalThis.__diagCode = 1001
+    loc.sync.diagnose(true)
+    check('Switching back to "en" restores English outputs',
+      vmEn.weekText === 'Wk 2' &&
+        vmEn.groups[0].label === 'Morning' &&
+        vmEn.groups[0].courses[0].status === 'Ended' &&
+        loc.sync.getStatus().diagHint === 'Nexio app not installed',
+      `week="${vmEn.weekText}" sec="${vmEn.groups[0].label}" status="${vmEn.groups[0].courses[0].status}" hint="${loc.sync.getStatus().diagHint}"`)
+    globalThis.__diagCode = 0
+  }
+
+  // ---- 16. v4.2 Watch S4: shortName/shortLocation, live mm:ss + break progress, two-way quick actions ----
+  {
+    globalThis.__store = {}
+    const v42 = await loadProject(p.src)
+    v42.sync.init()
+    await new Promise((r) => setTimeout(r, 30))
+    const pWithShort = payloadFull()
+    pWithShort.version = 4.2
+    pWithShort.courses = [
+      Object.assign({}, pWithShort.courses[0], {
+        name: 'การเขียนโปรแกรมคอมพิวเตอร์เชิงวัตถุ (กลุ่ม 1)',
+        shortName: 'เขียนโปรแกรม OOP',
+        location: 'อาคารเรียนรวม 1 ห้อง 302',
+        shortLocation: 'อาคารรวม 1 302'
+      }),
+      Object.assign({}, pWithShort.courses[1], {
+        name: 'โครงสร้างข้อมูล',
+        shortName: 'โครงสร้างข้อมูล',
+        location: 'ตึก 4-201',
+        shortLocation: 'ต.4-201',
+        weekType: 0
+      })
+    ]
+    const r42 = v42.sync.handlePhoneMessage(pWithShort)
+    check('v4.2 payload with shortName/shortLocation accepted', r42.ok === true, r42.error)
+    v42.i18n.setLang('th', false)
+
+    // 2026-09-14 Week 2 Monday: c1 is 08:00-09:30, c2 is 09:40-11:10
+    const dToday = new Date(2026, 8, 14)
+    const duringClass = new Date(2026, 8, 14, 9, 20, 15) // 9m45s before 09:30 end
+    const vmLive = v42.schedule.buildHomeViewModel(dToday, v42.util, duringClass)
+    check('In-class live mm:ss + shortName + progressPercent (50..95%)',
+      vmLive.nextCourse &&
+        vmLive.nextCourse.shortName === 'เขียนโปรแกรม OOP' &&
+        vmLive.nextCourse.isCurrent === true &&
+        vmLive.nextCourse.isLiveTick === true &&
+        vmLive.nextCourse.countdown.indexOf('09:45') >= 0 &&
+        vmLive.nextCourse.progressKind === 'class' &&
+        vmLive.nextCourse.progressPercent >= 80 && vmLive.nextCourse.progressPercent < 100,
+      JSON.stringify(vmLive.nextCourse))
+
+    const duringBreak = new Date(2026, 8, 14, 9, 35, 0) // 5m before 09:40 c2 start (10m break)
+    const vmBreak = v42.schedule.buildHomeViewModel(dToday, v42.util, duringBreak)
+    check('Break state detects prevEnded -> nextCourse (50% break progress, mm:ss live)',
+      vmBreak.nextCourse &&
+        vmBreak.nextCourse.isCurrent === false &&
+        vmBreak.nextCourse.isBreak === true &&
+        vmBreak.nextCourse.progressKind === 'break' &&
+        vmBreak.nextCourse.progressPercent === 50 &&
+        vmBreak.nextCourse.countdown.indexOf('05:00') >= 0,
+      JSON.stringify(vmBreak.nextCourse))
+
+    if (globalThis.__conn && globalThis.__conn.onopen) globalThis.__conn.onopen({})
+    globalThis.__sent = []
+    const snoozeRes = v42.sync.sendSnoozeReminder('c2', 'โครงสร้างข้อมูล', 10)
+    const skipRes = v42.sync.sendCancelClassToday('c2', 'โครงสร้างข้อมูล', '2026-09-14')
+    const sentActions = (globalThis.__sent || []).map((x) => x.action)
+    check('Two-way quick actions emit snooze_reminder & cancel_class_today',
+      snoozeRes.ok === true && skipRes.ok === true &&
+        sentActions.indexOf('snooze_reminder') >= 0 &&
+        sentActions.indexOf('cancel_class_today') >= 0,
+      JSON.stringify(globalThis.__sent))
+
+    const ackRes = v42.sync.handlePhoneMessage({
+      protocol: 'nexio.schedule',
+      version: 4.2,
+      action: 'action_ack',
+      targetAction: 'cancel_class_today',
+      reqId: skipRes.reqId,
+      ok: true,
+      detail: 'โครงสร้างข้อมูล'
+    })
+    check('action_ack handled cleanly without triggering xferError',
+      ackRes.ok === true && v42.sync.getStatus().xferError === false,
+      JSON.stringify(ackRes))
   }
 }
 
