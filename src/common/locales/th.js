@@ -69,7 +69,7 @@ export default {
   roleDev1: 'ผู้พัฒนาแอปบนนาฬิกา',
   roleDev2: 'ออกแบบ UI บนนาฬิกา',
   roleDev3: 'ผู้พัฒนาแอปต้นฉบับ',
-  roleDev4: 'ผู้พัฒนาเวอร์ชันไทยและสากล',
+  roleDev4: 'ผู้พัฒนาไทย & สากล',
   xferExporting: 'กำลังส่งออกตารางเรียน...',
   xerrTitle: 'ซิงก์ข้อมูลผิดพลาด',
   xerrHeadTimeout: 'ซิงก์หมดเวลา',

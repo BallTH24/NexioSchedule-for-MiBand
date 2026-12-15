@@ -158,7 +158,7 @@
           </div>
         </div>
         <div class="person p4">
-          <image class="avatar" src="/common/about_icon_round.png"></image>
+          <image class="avatar" src="/common/photo4.png"></image>
           <div class="person-text">
             <text class="person-name">BallTH24</text>
             <text class="person-role">{{ui.roleDev4}}</text>
@@ -468,6 +468,7 @@ export default {
       roleDev1: i18n.t('roleDev1'),
       roleDev2: i18n.t('roleDev2'),
       roleDev3: i18n.t('roleDev3'),
+      roleDev4: i18n.t('roleDev4'),
       xferExporting: i18n.t('xferExporting')
     }
     if (this.xerrActive) {
