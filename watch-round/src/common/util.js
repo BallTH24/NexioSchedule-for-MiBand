@@ -1,5 +1,5 @@
 /**
- * 通用工具：日期与倒计时文案
+ * Common date and countdown formatting helpers.
  */
 
 import i18n from './i18n'
@@ -19,7 +19,7 @@ function formatDate(date) {
   return i18n.getLang() === 'th' ? d + ' ' + m + ' ' + y : m + ' ' + d + ', ' + y
 }
 
-/** 首页头部用的短日期（设计稿：9月30日） */
+/** Short date for home header */
 function formatShortDate(date) {
   const m = i18n.getMonthsShort()[date.getMonth()]
   const d = date.getDate()
@@ -49,7 +49,7 @@ function addDays(date, n) {
 }
 
 /**
- * 将 "HH:mm" 解析为当天的 Date
+ * Parse "HH:mm" into a Date on baseDate.
  */
 function parseTimeToday(timeStr, baseDate) {
   const base = baseDate || new Date()
@@ -60,7 +60,7 @@ function parseTimeToday(timeStr, baseDate) {
 }
 
 /**
- * 倒计时文案：N小时M分钟后 / N分钟后 / 已开始 / 已结束
+ * Countdown text (remaining time or started).
  */
 function formatCountdown(target, now) {
   const diff = target.getTime() - now.getTime()
@@ -92,7 +92,7 @@ function formatCountdown(target, now) {
 }
 
 /**
- * 距下课剩余文案：还剩 N 分钟 / 还剩 N小时M分钟（上课中用）
+ * Remaining class duration text (used while in progress).
  */
 function formatRemain(target, now) {
   const diff = target.getTime() - now.getTime()
@@ -149,10 +149,6 @@ function calcProgressPercent(startMs, endMs, nowMs) {
   return Math.max(0, Math.min(100, Math.round(((nowMs - startMs) * 100) / (endMs - startMs))))
 }
 
-/**
- * 课程状态：未开始 / 进行中 / 已结束
- * dayDate 为课程所在日期，now 为真实当前时刻（可跨日查看）
- */
 function getCourseStatus(course, now, dayDate) {
   const base = dayDate || now
   const start = parseTimeToday(course.startTime, base)
