@@ -28,5 +28,5 @@ cd .. && npm run release
 ```
 
 ตรวจสอบก่อนติดตั้ง:
-- `unzip -p watch-round/dist/com.haooz.chedule.th.release.*.rpk manifest.json` ต้องแสดง `"package": "com.haooz.chedule.th"` และ `"name": "ตารางเรียน Nexio"`
+- `unzip -p watch-round/dist/com.haooz.chedule.th.release.*.rpk manifest.json` ต้องแสดง `"package": "com.haooz.chedule.th"` และ `"name": "Nexio Schedule"`
 - ใบรับรอง `sign/release/certificate.pem` และ `watch-round/sign/release/certificate.pem` ต้องมี SHA-256 ตรงกับฝั่ง Android (`keystore.properties`)
