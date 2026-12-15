@@ -215,8 +215,10 @@ async function loadProject(src) {
     .replace(/from '@system\.interconnect'/g, "from './__stub-interconnect.js'")
     .replace(/from '@system\.storage'/g, "from './__stub-storage.js'")
     .replace(/from '@system\.prompt'/g, "from './__stub-prompt.js'")
-    .replace(/from '\.\/([A-Za-z0-9_-]+)'/g, "from './$1.js'")
-  for (const f of ['i18n.js', 'export_file.js', 'schedule.js', 'util.js', 'sync.js']) {
+    .replace(/from '\.\/([A-Za-z0-9_/-]+)(?<!\.js)'/g, "from './$1.js'")
+  const files = ['i18n.js', 'export_file.js', 'schedule.js', 'util.js', 'sync.js', 'locales/en.js', 'locales/th.js']
+  fs.mkdirSync(path.join(dir, 'locales'), { recursive: true })
+  for (const f of files) {
     fs.writeFileSync(path.join(dir, f), rewrite(fs.readFileSync(path.join(src, f), 'utf8')))
   }
   const load = async (f) => (await import(pathToFileURL(path.join(dir, f)).href)).default
@@ -936,6 +938,13 @@ if (REAL && fs.existsSync(REAL)) {
   }
 } else {
   console.log('\n(未找到真实课表文件，跳过真实数据检查)')
+}
+
+console.log('\n===== shared common parity (watch-pro vs watch-round) =====')
+for (const rel of ['i18n.js', 'locales/en.js', 'locales/th.js', 'export_file.js', 'schedule.js', 'util.js', 'sync.js']) {
+  const a = fs.readFileSync(path.join(SRC, rel), 'utf8')
+  const b = fs.readFileSync(path.join(SRC_ROUND, rel), 'utf8')
+  check(`shared common parity: ${rel}`, a === b, a === b ? 'identical' : 'drifted (run npm run sync:common)')
 }
 
 console.log(`\n${failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'}`)
