@@ -278,7 +278,7 @@ export default {
     day: {},
     viewDateTs: 0,
     
-    versionName: '2.1.0-th',
+    versionName: '2.1.1-th',
     ui: {},
     
     xferActive: false,

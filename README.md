@@ -62,8 +62,8 @@ cd watch-round && npm run release
 ```
 
 Packaged `.rpk` outputs are copied to `downloads/`:
-- **Xiaomi Watch S4**: `downloads/com.haooz.chedule.th.release.2.1.0-th-xmws4xring.rpk`
-- **Xiaomi Band Pro**: `downloads/com.haooz.chedule.th.release.2.1.0-th.rpk`
+- **Xiaomi Watch S4**: `downloads/com.haooz.chedule.th.release.2.1.1-th-xmws4xring.rpk`
+- **Xiaomi Band Pro**: `downloads/com.haooz.chedule.th.release.2.1.1-th.rpk`
 
 ---
 

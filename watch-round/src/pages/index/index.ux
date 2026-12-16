@@ -1,9 +1,10 @@
 <template>
   <div class="page">
     <stack class="page-stack">
+      <progress if="{{isHome && day.hasProgress}}" class="ring-arc {{day.ringColorCls}}" type="arc" percent="{{day.ringPercent}}"></progress>
       <div class="body-layer">
         <scroll class="body" id="homeScroll" scroll-y="true" bounces="true" if="{{isHome}}">
-          <div class="screen screen-home" onswipe="onSwipe" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
+          <div class="screen screen-home" onswipe="onSwipe" ontouchstart="onTouchStart" ontouchend="onTouchEnd" ontouchcancel="onTouchEnd">
             <div class="hero-wrap" if="{{day.hasFocus}}">
               <div class="hero">
                 <image class="hero-bg" src="{{day.heroBg}}"></image>
@@ -12,7 +13,7 @@
                   <text class="hero-label">{{day.heroLabel}}</text>
                   <div class="hero-info">
                     <text class="hero-name">{{day.nextShortName}}</text>
-                    <text class="hero-cd {{day.heroCdClass}}">{{day.nextCountdown}}</text>
+                    <text class="hero-cd {{day.heroCdClass}}">{{heroCountdown}}</text>
                   </div>
                   <text class="hero-meta">{{day.nextMeta}}</text>
                   <div class="hero-prog-track" if="{{day.hasProgress}}">
@@ -198,10 +199,6 @@
       </div>
     </div>
 
-    <progress if="{{isHome && day.ringBlue}}" class="ring-arc ring-blue" type="arc" percent="{{day.ringPercent}}"></progress>
-    <progress if="{{isHome && day.ringRed}}" class="ring-arc ring-red" type="arc" percent="{{day.ringPercent}}"></progress>
-    <progress if="{{isHome && day.ringGreen}}" class="ring-arc ring-green" type="arc" percent="{{day.ringPercent}}"></progress>
-
     <div class="xfer" if="{{xferActive}}">
       <div class="xfer-circle">
         <image class="xfer-arrow" src="/common/xfer_arrow.png"></image>
@@ -263,8 +260,9 @@ export default {
     bootPending: false,
     aboutActive: false,
     day: {},
+    heroCountdown: '',
     viewDateTs: 0,
-    versionName: '2.1.0-th',
+    versionName: '2.1.1-th',
     ui: {},
     remindOn: false,
     swCardCls: 'card sw-card',
@@ -326,6 +324,8 @@ export default {
     this.scheduleRefreshTick()
   },
   onShow() {
+    this._pageHidden = false
+    this._touchActive = false
     this.bootPending = sync.isCachePending()
     this.refreshI18n()
     this.refreshHome()
@@ -339,6 +339,7 @@ export default {
     }
   },
   onHide() {
+    this._pageHidden = true
     this.stopRefreshTick()
     this.disarmSkip()
     this._touchActive = false
@@ -482,9 +483,7 @@ export default {
     let nextMeta = ''
     let hasProgress = false
     let ringPercent = 0
-    let ringBlue = false
-    let ringRed = false
-    let ringGreen = false
+    let ringColorCls = 'ring-blue'
     let heroProgWidthCls = 'hp0'
     let heroProgColorCls = 'hp-blue'
     let isLiveTick = false
@@ -524,13 +523,13 @@ export default {
         const step = Math.round(pct / 5) * 5
         heroProgWidthCls = 'hp' + Math.max(0, Math.min(100, step))
         if (isUrgent) {
-          ringRed = true
+          ringColorCls = 'ring-red'
           heroProgColorCls = 'hp-red'
         } else if (kind === 'break') {
-          ringGreen = true
+          ringColorCls = 'ring-green'
           heroProgColorCls = 'hp-green'
         } else {
-          ringBlue = true
+          ringColorCls = 'ring-blue'
           heroProgColorCls = 'hp-blue'
         }
       }
@@ -565,9 +564,7 @@ export default {
       nextMeta: nextMeta,
       hasProgress: hasProgress,
       ringPercent: ringPercent,
-      ringBlue: ringBlue,
-      ringRed: ringRed,
-      ringGreen: ringGreen,
+      ringColorCls: ringColorCls,
       heroProgWidthCls: heroProgWidthCls,
       heroProgColorCls: heroProgColorCls,
       isLiveTick: isLiveTick,
@@ -586,8 +583,36 @@ export default {
     const now = new Date()
     const viewDate = this.getViewDate()
     const vm = schedule.buildHomeViewModel(viewDate, util, now)
-    this.day = this.buildDay(vm, now, viewDate)
+    this._lastHomeMin = Math.floor(now.getTime() / 60000)
+    if (vm.nextCourse && vm.isToday && vm.nextCourse.isLiveTick) {
+      const targetStr = vm.nextCourse.isCurrent ? vm.nextCourse.endTime : vm.nextCourse.startTime
+      const parts = String(targetStr || '').split(':')
+      const targetDt = new Date(viewDate.getFullYear(), viewDate.getMonth(), viewDate.getDate())
+      targetDt.setHours(parseInt(parts[0], 10) || 0, parseInt(parts[1], 10) || 0, 0, 0)
+      this._liveTargetMs = targetDt.getTime()
+      this._liveIsCurrent = !!vm.nextCourse.isCurrent
+    } else {
+      this._liveTargetMs = 0
+      this._liveIsCurrent = false
+    }
+    const built = this.buildDay(vm, now, viewDate)
+    this.day = built
+    this.heroCountdown = built.nextCountdown || ''
     this.syncTickCadence()
+  },
+  refreshLiveTick() {
+    if (this._pageHidden || !this.isHome || !this.day || !this.day.isLiveTick || !this._liveTargetMs) return
+    const now = new Date()
+    const nowMs = now.getTime()
+    const curMin = Math.floor(nowMs / 60000)
+    if (nowMs >= this._liveTargetMs || curMin !== this._lastHomeMin) {
+      this.refreshHome()
+      return
+    }
+    const cd = util.formatLiveCountdown(new Date(this._liveTargetMs), now, this._liveIsCurrent)
+    if (cd && cd.text && cd.text !== this.heroCountdown) {
+      this.heroCountdown = cd.text
+    }
   },
   stopRefreshTick() {
     if (this._refreshTimer) {
@@ -597,17 +622,30 @@ export default {
     this._tickIntervalMs = 0
   },
   scheduleRefreshTick() {
-    const wantMs = (this.isHome && this.day && this.day.isLiveTick) ? 1000 : 30000
+    if (this._pageHidden || !this.isHome) {
+      this.stopRefreshTick()
+      return
+    }
+    const live = !!(this.day && this.day.isLiveTick && this._liveTargetMs)
+    const wantMs = live ? 1000 : 30000
     if (this._refreshTimer && this._tickIntervalMs === wantMs) return
     this.stopRefreshTick()
     this._tickIntervalMs = wantMs
     this._refreshTimer = setInterval(() => {
-      if (this._touchActive && Date.now() - (this._touchAt || 0) < 5000) return
-      this.refreshHome()
+      if (this._pageHidden || !this.isHome) return
+      if (this._touchActive && Date.now() - (this._touchAt || 0) < 3000) return
+      if (this._tickIntervalMs === 1000) {
+        this.refreshLiveTick()
+      } else {
+        this.refreshHome()
+      }
     }, wantMs)
   },
   syncTickCadence() {
-    if (!this.isHome && !this._refreshTimer) return
+    if (this._pageHidden || !this.isHome) {
+      this.stopRefreshTick()
+      return
+    }
     this.scheduleRefreshTick()
   },
   updateSkipButtonState() {
@@ -733,9 +771,11 @@ export default {
     this.isHome = true
     this.isAbout = false
     this.aboutActive = false
+    this._touchActive = false
     this.barMaskCls = 'bm-home'
     this.barMaskSrc = '/common/barmask_home.png'
     this.refreshHome()
+    this.scheduleRefreshTick()
   },
   onAboutSwipe(e) {
     if (e && e.direction === 'right') this.onTabHome()
@@ -765,6 +805,9 @@ export default {
     this.isHome = false
     this.isAbout = true
     this.aboutActive = true
+    this._touchActive = false
+    this.stopRefreshTick()
+    this.disarmSkip()
     this.barMaskCls = 'bm-about'
     this.barMaskSrc = '/common/barmask_about.png'
     this.refreshDiagnostics()
